@@ -9,10 +9,10 @@ const Secret = z.string().regex(/^[\x21-\x7e]{16,4000}$/)
 const Day = z.string().regex(/^20\d{2}-\d{2}-\d{2}$/)
 const Body = z.object({ key: Secret.optional(), token: Secret.optional(), since: Day, today: Day, full: z.boolean().default(false) }).refine((b) => b.key || b.token)
 
-// Kontrola po nasazení: { garmin: 401 } = spojení s Garminem funguje
+// Kontrola po nasazení: 400 nebo 401 = spojení s Garminem funguje, jen chybí klíč
 export async function GET(request) {
   if (tooMany(request, 'garmin-stav', 10, 10 * 60e3)) return Response.json({ error: 'limit' }, { status: 429 })
-  return Response.json({ garmin: await reachable() }, { headers: { 'cache-control': 'no-store' } })
+  return Response.json(await reachable(), { headers: { 'cache-control': 'no-store' } })
 }
 
 // Appka pošle klíč (nebo přístup, který z něj dostala), server se zeptá Garminu a odpověď jen předá
