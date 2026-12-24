@@ -1,0 +1,59 @@
+.page { --pad: clamp(20px, 5vw, 56px); max-width: 1180px; margin: 0 auto; padding: 0 var(--pad); font-size: 17px; line-height: 1.55; }
+.page h1, .page h2 { font-weight: 750; letter-spacing: -0.035em; line-height: 1.08; text-wrap: balance; }
+.page p { color: var(--t2); text-wrap: pretty; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, 420px); align-items: center; gap: clamp(36px, 6vw, 88px); padding: clamp(32px, 7vw, 84px) 0 clamp(56px, 8vw, 104px); }
+.hero h1 { font-size: clamp(38px, 6vw, 68px); }
+.hero p { max-width: 30em; }
+.hero > div:first-child > p { margin: 22px 0 30px; font-size: clamp(17px, 1.6vw, 19px); }
+
+.demo { padding: 22px 20px 20px; border-radius: 26px; background: var(--hero); border: 1px solid var(--acc-line); }
+.demoHead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.demoHead h2 { font-size: 26px; }
+.demoHead p { font-size: 15px; }
+.demo .advice { margin: 14px 0 16px; min-height: 4.7em; font-size: 16px; color: var(--t1); animation: show 0.35s ease-out; }
+.advice b { display: block; color: var(--acc-t); font-size: 15px; }
+.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.sets { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 14px; font-family: var(--mono); font-size: 15px; letter-spacing: -0.03em; }
+.sets li { display: inline-flex; align-items: center; gap: 6px; }
+.sets svg { color: var(--acc-t); }
+@keyframes show { from { opacity: 0; transform: translateY(6px); } }
+
+.screens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3.4vw, 48px); padding: clamp(24px, 4vw, 48px) 0; }
+.screens figure > div { overflow: hidden; border-radius: 28px; border: 1px solid var(--line2); background: var(--bg); }
+.screens img { display: block; width: 100%; height: auto; }
+.screens h2 { margin-top: 20px; font-size: 22px; letter-spacing: -0.02em; }
+.screens p { margin-top: 6px; font-size: 16px; }
+
+.race { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: end; gap: clamp(28px, 5vw, 72px); padding: clamp(56px, 8vw, 104px) 0; }
+.race h2, .end h2 { font-size: clamp(28px, 3.8vw, 44px); }
+.race p { margin-top: 16px; }
+.bars { display: flex; align-items: flex-end; gap: clamp(2px, 0.4vw, 4px); height: clamp(150px, 21vw, 230px); }
+.bars i { flex: 1; border-radius: clamp(2px, 0.4vw, 4px) clamp(2px, 0.4vw, 4px) 0 0; background: var(--r2); }
+.bars i[data-phase='power'] { background: var(--r3); }
+.bars i[data-phase='ocr'] { background: var(--r4); }
+.bars i[data-phase='peak'] { background: var(--acc); }
+.bars i[data-phase='race'] { background: var(--r5); }
+.legend { display: flex; margin-top: 10px; border-top: 1px solid var(--line2); padding-top: 10px; font-size: 14px; color: var(--t2); }
+.legend span { flex-basis: 0; min-width: 0; }
+.legend b { flex: none; color: var(--r5); font-weight: 650; }
+
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px clamp(24px, 4vw, 56px); padding-top: clamp(36px, 5vw, 56px); border-top: 1px solid var(--line); }
+.facts h3 { font-size: 18px; font-weight: 700; }
+.facts p { margin-top: 6px; font-size: 16px; }
+
+.end { max-width: 620px; padding: clamp(72px, 11vw, 136px) 0 clamp(56px, 8vw, 96px); }
+.end p { margin: 16px 0 28px; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 22px 0 34px; border-top: 1px solid var(--line); color: var(--t2); font-size: 15px; }
+.foot a { color: inherit; }
+
+@media (max-width: 860px) {
+  .hero, .race { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding-top: 20px; gap: 34px; }
+  .hero > div:first-child > a { width: 100%; }
+  .screens { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: min(74vw, 320px); overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 calc(var(--pad) * -1); padding-inline: var(--pad); scroll-padding-inline: var(--pad); scrollbar-width: none; }
+  .screens figure { scroll-snap-align: start; }
+  .facts { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .demo .advice { animation: none; } }
