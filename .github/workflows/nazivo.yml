@@ -1,0 +1,35 @@
+# Po nasazení na web zkusí, že jde naživo ukládat, číst a mazat. Píše jen vymyšlená data a po sobě uklidí.
+name: Kontrola naživo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nazivo
+  cancel-in-progress: true
+
+jobs:
+  nazivo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - name: Počkat na nasazení
+        run: sleep 90
+      - name: Úložiště na ostrém webu
+        run: |
+          set -o pipefail
+          node tests/nazivo.mjs 2>&1 | tee /tmp/nazivo.txt
+      - name: Uložit do větve nazivo-vystup
+        if: always()
+        run: |
+          git switch --orphan nazivo-vystup
+          cp /tmp/nazivo.txt .
+          git add nazivo.txt
+          git -c user.name=appky -c user.email=appky@users.noreply.github.com commit -qm "Naživo ${GITHUB_SHA::7}"
+          git push -f origin nazivo-vystup

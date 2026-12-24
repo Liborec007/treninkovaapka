@@ -40,3 +40,14 @@ test('účet: založení, kontrola hesla, dvojí registrace, obnova, smazání',
   await deleteUser('u1')
   assert.equal(await findUser('u1'), null)
 })
+
+test('větší záloha jde přepsat i podruhé (úložiště ji vrací se slabým otiskem)', async () => {
+  const { load, remove, save } = await import('../lib/server/backup.js')
+  const body = new Uint8Array(5000).fill(1)
+  assert.equal(await save('zkouska', body, null), true)
+  const { etag } = await load('zkouska')
+  assert.ok(!etag.startsWith('W/'))
+  assert.equal(await save('zkouska', body, etag), true)
+  assert.equal(await save('zkouska', body, etag), false, 'starý otisk už neplatí')
+  await remove('zkouska')
+})

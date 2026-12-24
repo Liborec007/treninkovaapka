@@ -4,11 +4,13 @@ APK=$1; OUT=$2; APP=cz.treninkovaapka.app
 IMAGE="system-images;android-35;google_apis;x86_64"
 exec > >(tee "$OUT/android-beh.txt") 2>&1
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
 snap() { adb exec-out screencap -p > "$OUT/android-$1.png"; }
 
 ls -la /dev/kvm; nproc; free -m | head -2
-yes 2>/dev/null | sdkmanager --install emulator platform-tools "$IMAGE" | tail -3
-echo no | avdmanager create avd --force -n t -k "$IMAGE" -d pixel_7 | tail -2
+yes 2>/dev/null | sdkmanager --install emulator platform-tools "$IMAGE" > /tmp/sdk.txt 2>&1; avdmanager list target -c | tail -2
+echo no | avdmanager create avd --force -n t -k "$IMAGE" -d pixel_7 | tail -c 200
+ls "$ANDROID_AVD_HOME"
 emulator -version | head -1
 nohup emulator -avd t -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics > /tmp/emulator.txt 2>&1 &
 ok=

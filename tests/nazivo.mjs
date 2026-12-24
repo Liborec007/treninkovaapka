@@ -47,3 +47,4 @@ for (let i = 0; i < 4; i++) await check(`záloha 300 kB, změna ${i + 1}.`, asyn
 })
 await fetch(url, { method: 'DELETE' })
 console.log(bad ? `${bad} problémů` : 'vše v pořádku')
+process.exitCode = bad ? 1 : 0

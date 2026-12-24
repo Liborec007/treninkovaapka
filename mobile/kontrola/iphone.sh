@@ -11,17 +11,17 @@ xcrun simctl list devices available | grep "$UDID"
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100
 xcrun simctl install "$UDID" "$APP"
-date
-SIMCTL_CHILD_OS_ACTIVITY_DT_MODE=enable xcrun simctl launch --stdout=/tmp/ip-out.txt --stderr=/tmp/ip-err.txt "$UDID" $ID
-date
 DATA=$(xcrun simctl get_app_container "$UDID" $ID data)
+date
+# První spuštění v simulátoru trvá i minuty, snímky proto běží souběžně
+SIMCTL_CHILD_OS_ACTIVITY_DT_MODE=enable xcrun simctl launch --stdout=/tmp/ip-out.txt --stderr=/tmp/ip-err.txt "$UDID" $ID -AppleLanguages "(cs)" -AppleLocale cs_CZ &
 last=
-for i in $(seq -w 1 70); do
+for i in $(seq -w 1 400); do
   f="$OUT/iphone-$i.png"
   xcrun simctl io "$UDID" screenshot /tmp/s.png > /dev/null 2>&1; now=$(md5 -q /tmp/s.png)
   [ "$now" != "$last" ] && sips -Z 1400 /tmp/s.png --out "$f" > /dev/null; last=$now
   grep -q '^konec' "$DATA/Documents/kontrola.txt" 2>/dev/null && break
-  sleep 1
+  sleep 0.5
 done
 date
 xcrun simctl spawn "$UDID" log show --last 6m --style compact --predicate 'process == "App"' > /tmp/ip-log.txt 2>&1
