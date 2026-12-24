@@ -26,7 +26,7 @@ const ERRORS = {
 // Stejným tlačítkem se vkládá osobní klíč z Garminu i 20místný kód schránky (třeba s celým odkazem)
 const kindOf = (text) => {
   const t = text.trim()
-  if (/\s/.test(t) || t.includes('/garmin/') || t.replace(/[^0-9A-Za-z]/g, '').length === 20) return parseCode(t) ? 'code' : null
+  if (/\s/.test(t) || t.includes('/garmin/') || /^\w{4}(-?\w{4}){4}$/.test(t)) return parseCode(t) ? 'code' : null
   return looksLikeKey(t) ? 'key' : null
 }
 
@@ -103,7 +103,7 @@ export default function Garmin({ path }) {
           <button className="link" style={{ marginTop: 18, display: 'block' }} onClick={() => setAgain(true)}>Vložit jiný klíč</button>
         </>
       )}
-      {(box ? box.error && box.error !== 'empty' : !linked) && (
+      {(box ? box.error && !already && !(box.error === 'empty' && path[0]) : !linked) && (
         <>
           <p style={{ fontSize: 17, margin: '4px 0 0' }}>Appka si bude tréninky, tep a noční HRV brát z Garminu sama. Stačí jí jednou dát tvůj osobní klíč.</p>
           <section className="block">
@@ -120,7 +120,7 @@ export default function Garmin({ path }) {
             {canPaste && <button className="btn primary wide" onClick={paste}>Vložit zkopírovaný klíč</button>}
             {canPaste && (env?.ios || env?.android) && <p className="muted small" style={{ marginTop: 8, textAlign: 'center' }}>Telefon se ještě zeptá, klepni na {env.ios ? 'Vložit' : 'Povolit'}.</p>}
             <form style={{ marginTop: canPaste ? 18 : 0 }} onSubmit={(e) => { e.preventDefault(); (use(code) || (() => setBox({ error: 'code' })))() }}>
-              <label className="field"><span>{canPaste ? 'Nebo ho sem napiš' : 'Klíč z Garminu (podrž prst a vyber Vložit)'}</span><input ref={field} className="input" value={code} onChange={(e) => { setCode(e.target.value); if (kindOf(e.target.value) === 'code') load(e.target.value) }} autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} /></label>
+              <label className="field"><span>{canPaste ? 'Nebo ho sem napiš' : 'Klíč z Garminu (podrž prst a vyber Vložit)'}</span><input ref={field} className="input" value={code} onChange={(e) => { setCode(e.target.value); if (/^\w{4}(-\w{4}){4}$/.test(e.target.value.trim())) use(e.target.value)?.() }} autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} /></label>
               {code.trim() && <button className={`btn wide ${canPaste ? '' : 'primary'}`} style={{ marginTop: 14 }}>Pokračovat</button>}
             </form>
           </section>
