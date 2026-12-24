@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { cors, foreignOrigin, preflight, tooMany } from '@/lib/server/limit.js'
-import { readGarmin, tokenFor } from '@/lib/server/garmin.js'
+import { reachable, readGarmin, tokenFor } from '@/lib/server/garmin.js'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -8,6 +8,12 @@ export const maxDuration = 60
 const Secret = z.string().regex(/^[\x21-\x7e]{16,4000}$/)
 const Day = z.string().regex(/^20\d{2}-\d{2}-\d{2}$/)
 const Body = z.object({ key: Secret.optional(), token: Secret.optional(), since: Day, today: Day, full: z.boolean().default(false) }).refine((b) => b.key || b.token)
+
+// Kontrola po nasazení: { garmin: 401 } = spojení s Garminem funguje
+export async function GET(request) {
+  if (tooMany(request, 'garmin-stav', 10, 10 * 60e3)) return Response.json({ error: 'limit' }, { status: 429 })
+  return Response.json({ garmin: await reachable() }, { headers: { 'cache-control': 'no-store' } })
+}
 
 // Appka pošle klíč (nebo přístup, který z něj dostala), server se zeptá Garminu a odpověď jen předá
 export async function POST(request) {

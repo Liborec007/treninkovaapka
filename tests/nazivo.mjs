@@ -46,5 +46,6 @@ for (let i = 0; i < 4; i++) await check(`záloha 300 kB, změna ${i + 1}.`, asyn
   return (size === 300e3 + i && res.status === 204) || `velikost ${size}, zápis ${res.status}`
 })
 await fetch(url, { method: 'DELETE' })
+await check('server dosáhne na Garmin', async () => { const { garmin } = await (await fetch(`${process.env.NEXT_PUBLIC_SITE}/api/garmin`)).json(); return garmin === 401 || `odpověď ${garmin}` })
 console.log(bad ? `${bad} problémů` : 'vše v pořádku')
 process.exitCode = bad ? 1 : 0
