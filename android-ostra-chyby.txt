@@ -1,0 +1,60 @@
+12-24 17:22:08.157  4574  4574 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 17:22:08.170  1174  1174 D AutofillManager: Fill dialog is enabled:false, hints=[password, passwordAuto, creditCardNumber, creditCardSecurityCode, creditCardExpirationDate]
+12-24 17:22:08.175  4574  4574 I AndroidRuntime: Using default boot image
+12-24 17:22:08.175  4574  4574 I AndroidRuntime: Leaving lock profiling enabled
+12-24 17:22:08.179  1174  1174 D DeviceSearchAlg: search timeout = %d200
+12-24 17:22:08.180  1174  1174 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-24 17:22:08.180  1174  1174 W BcSmartspaceView: Current card is not present in the Adapter; cannot log.
+12-24 17:22:08.183  4574  4574 I app_process: Core platform API reporting enabled, enforcing=false
+12-24 17:22:08.188  4574  4574 I app_process: Using CollectorTypeCMC GC.
+12-24 17:22:08.210  3500  3659 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798132894525
+12-24 17:22:08.213  1174  1174 I OverviewComponentObserver: updateOverviewTargets: mIsHomeDisabled=false, isDefaultHomeNull=false, mIsDefaultHome=true
+12-24 17:22:08.213  1174  1174 D OverviewActionsView: updateActionButtonsVisibility() called: showSingleTaskActions = [true], showGroupActions = [false]
+12-24 17:22:08.227  3500  3660 D dasx    : Starting download: https://www.gstatic.com/messages/smarts/smart_actions_grammars/model_based_providers_configs_pumpkin_sticker_halloween.pb
+12-24 17:22:08.227  3500  3660 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/smarts/smart_actions_grammars/model_based_providers_configs_pumpkin_sticker_halloween.pb)
+12-24 17:22:08.230  3500  3667 D dasx    : Starting download: https://www.gstatic.com/messages/smarts/smart_actions_grammars/Thanksgiving_android.far
+12-24 17:22:08.230  3500  3667 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/smarts/smart_actions_grammars/Thanksgiving_android.far)
+--
+12-24 17:22:08.716  4574  4574 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 17:22:08.717  3500  3660 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1798132894530
+12-24 17:22:08.680  2278  2278 W IntentService[D: type=1400 audit(0.0:66): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=318 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-24 17:22:08.680  2278  2278 W IntentService[D: type=1400 audit(0.0:67): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=63 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-24 17:22:08.745  4574  4574 D UiAutomationConnection: Created on user UserHandle{0}
+12-24 17:22:08.745  4574  4574 I UiAutomation: Initialized for user 0 on display 0
+12-24 17:22:08.745  4574  4574 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-24 17:22:08.771   556  1955 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-24 17:22:08.771   556  1955 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation, flags=0x0) when called by user 0
+12-24 17:22:08.774   556  1955 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-24 17:22:08.780  4574  4598 V UiAutomation: Init UiAutomation@c5f68af[id=1, displayId=0, flags=0]
+12-24 17:22:08.782  3500  3667 D dasx    : Starting download: https://www.gstatic.com/messages/smarts/smart_actions_emotive_models/hanukkah_templates.pb
+12-24 17:22:08.782  3500  3667 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/smarts/smart_actions_emotive_models/hanukkah_templates.pb)
+--
+12-24 17:22:10.238  4574  4574 D AndroidRuntime: Shutting down VM
+12-24 17:22:10.240  1464  1679 I A       : NGA enabled in interactor.
+12-24 17:22:10.240  1464  1679 I A       : (REDACTED) Nga state changed to %s
+12-24 17:22:10.240  1464  1679 I A       : (REDACTED) isTngActive=%s
+12-24 17:22:10.240   556   556 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-24 17:22:10.242  1406  4017 I A       : Initializing all components
+12-24 17:22:10.242   556  1958 D CompatChangeReporter: Compat change id reported: 161145287; UID 10144; state: ENABLED
+12-24 17:22:10.242  1406  1948 I A       : (REDACTED) onIsEnabledChanged, isEnabled: %s
+12-24 17:22:10.242  1406  1948 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-24 17:22:10.242  1406  1948 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-24 17:22:10.242  1406  1948 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-24 17:22:10.243  1406  1772 I A       : (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+12-24 17:22:10.243  1406  1948 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+--
+12-24 17:22:16.756  4665  4665 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 17:22:16.760  4665  4665 I AndroidRuntime: Using default boot image
+12-24 17:22:16.760  4665  4665 I AndroidRuntime: Leaving lock profiling enabled
+12-24 17:22:16.761  4665  4665 I app_process: Core platform API reporting enabled, enforcing=false
+12-24 17:22:16.762  4665  4665 I app_process: Using CollectorTypeCMC GC.
+12-24 17:22:16.806  4665  4665 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-24 17:22:16.812  4665  4665 D nativeloader: Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+12-24 17:22:16.812  4665  4665 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded. 
+12-24 17:22:16.813  4665  4665 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt75l.dat
+12-24 17:22:16.813  4665  4665 D nativeloader: Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+12-24 17:22:16.814  4665  4665 D nativeloader: Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+12-24 17:22:16.815  4665  4665 W app_process: Unexpected CPU variant for x86: x86_64.
+12-24 17:22:16.815  4665  4665 W app_process: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-24 17:22:16.816  4665  4665 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*724373495]#PCL[/system/framework/android.test.mock.jar*1452759902]} | PCL[])
+12-24 17:22:16.816  4665  4665 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*2496447986]#PCL[/system/framework/android.test.base.jar*724373495]} | PCL[/system/framework/android.test.runner.jar*2496447986])

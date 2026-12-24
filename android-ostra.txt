@@ -1,0 +1,20 @@
+klepnuto: Vyzkoušet bez účtu
+klepnuto: Profil
+klepnuto: Připojit hodinky Apple, Garmin, Samsung, Huawei, Xiaomi, Suu
+klepnuto: Připojit Health Connect
+klepnuto: Get started
+klepnuto: Allow all
+klepnuto: Allow
+klepnuto: Allow
+výsledek: Přidáno: 2 aktivity
+klepnuto: Zpět
+klepnuto: Pokrok
+pokrok: TréninkováAppka / Hlavní / Domů / Domů / Pokrok / Pokrok / Profil / Profil / Pokrok / 2 / tréninky /  celkem / 1 h 20 min / odcvičeno / 5 km / v nohách / Další grafy a tělesná váha / Historie / Prosinec 2026 / Silový trénink 50 min, tep 110 včera / Běh venku 30 min, 5 km, 6:00 /km, tep 151 před 2 dny
+klepnuto: Domů
+klepnuto: Jsem v posilovně Napíšeš cvik, kila a opakování
+klepnuto: Zapsat Bench press 60 kg × 8
+klepnuto: Allow
+upozornění povolená
+klepnuto: Teď ne
+po Zpět: TréninkováAppka / Hlavní / Domů / Domů / Pokrok / Pokrok / Profil / Profil / TréninkováAppka / Trénink / ová / Appka / Pokračovat v tréninku 00:26 / Zapsat běh nebo jiný pohyb / Kolik dát příště / Jak
+konec
