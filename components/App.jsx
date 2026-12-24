@@ -1,0 +1,92 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { clock } from '@/lib/dates.js'
+import { useStore } from '@/lib/store.js'
+import { startSync } from '@/lib/sync.js'
+import { Hosts, Icon, Logo, Mark, useHash, useNow } from './ui.jsx'
+import { CardioSheet } from './cardio.jsx'
+import { StartSheet } from './Start.jsx'
+import AccountScreen from './Account.jsx'
+import Home from './Home.jsx'
+import Onboarding from './Onboarding.jsx'
+import Plan from './Plan.jsx'
+import Profile from './Profile.jsx'
+import Progress from './Progress.jsx'
+import Summary from './Summary.jsx'
+import Workout from './Workout.jsx'
+
+const TABS = [['', 'home', 'Domů'], ['plan', 'plan', 'Plán'], null, ['pokrok', 'bars', 'Pokrok'], ['profil', 'user', 'Profil']]
+
+function Running({ active }) {
+  const now = useNow(1000)
+  return <a className="running" href="#/trenink"><Icon name="timer" />Trénink běží<span className="num">{clock((now - active.start) / 1000)}</span><Icon name="right" size={18} /></a>
+}
+
+function useTheme(mode) {
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: light)')
+    const apply = () => {
+      const light = mode === 'light' || (mode === 'auto' && mq.matches)
+      document.documentElement.dataset.theme = light ? 'light' : 'dark'
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f2f5f3' : '#0a0a0f')
+    }
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [mode])
+}
+
+function Shell() {
+  const s = useStore()
+  const hash = useHash()
+  const [start, setStart] = useState(false)
+  const [cardio, setCardio] = useState(null)
+  const [tab, ...path] = hash.split('/')
+  useTheme(s.settings.theme)
+
+  useEffect(() => startSync(), [])
+  useEffect(() => { window.scrollTo(0, 0) }, [tab, path[0] === 'upravit' ? 'upravit' : tab === 'zaznam' ? path[0] : ''])
+  useEffect(() => { if (s.sessions.length || s.active) navigator.storage?.persist?.() }, [s.sessions.length > 0, !!s.active])
+
+  if (!s.onboarded) return <><Onboarding /><Hosts /></>
+
+  const full = tab === 'trenink' || tab === 'souhrn' || tab === 'zaznam' || tab === 'ucet'
+  const screen = {
+    trenink: () => <Workout />,
+    souhrn: () => <Summary id={path[0]} fresh />,
+    zaznam: () => <Summary id={path[0]} />,
+    ucet: () => <AccountScreen path={path} />,
+    plan: () => <Plan path={path} onCardio={setCardio} />,
+    pokrok: () => <Progress path={path} />,
+    profil: () => <Profile />,
+  }[tab] || (() => <Home onCardio={setCardio} onStart={() => setStart(true)} />)
+
+  return (
+    <div className={`app ${full ? '' : 'with-nav'}`}>
+      {!full && (
+        <nav className="nav" aria-label="Hlavní">
+          <div className="brand"><Logo /></div>
+          {TABS.map((t) => t ? (
+            <a key={t[0]} href={`#/${t[0]}`} aria-current={tab === t[0] || (t[0] === '' && !['plan', 'pokrok', 'profil'].includes(tab)) ? 'page' : undefined}><Icon name={t[1]} size={24} />{t[2]}</a>
+          ) : (
+            <button key="go" className="go" onClick={() => setStart(true)}><span><Icon name="dumbbell" size={25} /></span>Trénovat</button>
+          ))}
+        </nav>
+      )}
+      {screen()}
+      {!full && s.active && <Running active={s.active} />}
+      <StartSheet open={start} onClose={() => setStart(false)} onCardio={setCardio} />
+      <CardioSheet open={!!cardio} onClose={() => setCardio(null)} init={cardio} />
+      <Hosts />
+    </div>
+  )
+}
+
+export default function App() {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    setReady(true)
+    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') navigator.serviceWorker.register('/sw.js').catch(() => {})
+  }, [])
+  return ready ? <Shell /> : <div className="boot"><Mark size={72} /><span className="sr">Načítám appku</span></div>
+}
