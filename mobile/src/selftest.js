@@ -78,6 +78,8 @@ export async function run() {
     const { notifications } = await LocalNotifications.getPending()
     await log(`pauza: naplánováno ${notifications.length}, ${notifications[0]?.body || 'bez textu'}`)
   }
+  location.hash = '#/hodinky'
+  await sleep(2500)
   const health = native().health
   if (ios) {
     // Okno s povolením čeká na člověka, stačí vidět, že se otevřelo

@@ -108,7 +108,7 @@ export default function Watches() {
       {!state && (
         <>
           {phone && (
-            <section className="card-line" style={{ marginBottom: 20 }}>
+            <section className="card-line" style={{ marginBottom: 20, padding: 16 }}>
               <b>{phone.name}</b>
               <p className="muted" style={{ margin: '4px 0 12px' }}>{s.settings.health ? 'Připojeno. Nové tréninky z hodinek se přidají samy, když appku otevřeš.' : 'Appka si odtud sama vezme tréninky, tep a VO2max. Nic jiného nečte a nic nezapisuje.'}</p>
               {s.settings.health ? (
@@ -147,12 +147,13 @@ export default function Watches() {
 export function WatchesPanel() {
   const s = useStore()
   const n = s.sessions.filter((x) => !x.deleted && (fromWatch(x) || x.garmin)).length
+  const phone = s.settings.health && native()?.health?.name
   return (
     <>
       <GarminPanel />
       <section className="block">
         {!s.settings.box && <h2>Hodinky</h2>}
-        <ul className="list"><li><button className="row" onClick={() => go('hodinky')}><span className="badge-icon"><Icon name="timer" /></span><span className="grow"><b>{s.settings.box ? 'Přidat další hodinky' : 'Připojit hodinky'}</b><small>{n ? `Z hodinek tu je ${count(n, 'aktivita', 'aktivity', 'aktivit')}` : 'Apple, Garmin, Samsung, Huawei, Xiaomi, Suunto…'}</small></span><Icon name="right" size={18} /></button></li></ul>
+        <ul className="list"><li><button className="row" onClick={() => go('hodinky')}><span className="badge-icon"><Icon name="timer" /></span><span className="grow"><b>{phone ? `Připojeno přes ${phone}` : s.settings.box ? 'Přidat další hodinky' : 'Připojit hodinky'}</b><small>{n ? `Z hodinek tu je ${count(n, 'aktivita', 'aktivity', 'aktivit')}` : phone ? 'Nové tréninky se přidají samy' : 'Apple, Garmin, Samsung, Huawei, Xiaomi, Suunto…'}</small></span><Icon name="right" size={18} /></button></li></ul>
       </section>
     </>
   )
