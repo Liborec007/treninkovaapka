@@ -1,19 +1,42 @@
 #!/bin/bash
-# Nainstaluje kontrolní sestavení do běžícího emulátoru, dělá snímky a uloží, co appka hlásí.
+# Pustí emulátor Androidu, nainstaluje kontrolní sestavení, dělá snímky a uloží, co appka hlásí.
 APK=$1; OUT=$2; APP=cz.treninkovaapka.app
+IMAGE="system-images;android-35;google_apis;x86_64"
+exec > >(tee "$OUT/android-beh.txt") 2>&1
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 snap() { adb exec-out screencap -p > "$OUT/android-$1.png"; }
+
+ls -la /dev/kvm; nproc; free -m | head -2
+yes 2>/dev/null | sdkmanager --install emulator platform-tools "$IMAGE" | tail -3
+echo no | avdmanager create avd --force -n t -k "$IMAGE" -d pixel_7 | tail -2
+emulator -version | head -1
+nohup emulator -avd t -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics > /tmp/emulator.txt 2>&1 &
+ok=
+for i in $(seq 1 100); do
+  [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { ok=1; echo "Emulátor běží po $((i * 5)) s"; break; }
+  sleep 5
+done
+tail -40 /tmp/emulator.txt > "$OUT/android-emulator.txt"
+[ -n "$ok" ] || { adb devices; echo "Emulátor nenaběhl"; exit 1; }
+sleep 8
+
 adb install -r "$APK"
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
 adb shell appops set $APP SCHEDULE_EXACT_ALARM allow
-adb shell settings put secure show_ime_with_hard_keyboard 0
+adb shell dumpsys package com.google.android.webview | grep -m1 versionName
 adb logcat -c
 adb shell am start -W -n $APP/.MainActivity
-for i in $(seq -w 1 24); do snap "$i"; adb logcat -d | grep -q "SELFTEST konec" && break; sleep 1; done
+last=
+for i in $(seq -w 1 60); do
+  snap "$i"; now=$(md5sum < "$OUT/android-$i.png"); [ "$now" = "$last" ] && rm "$OUT/android-$i.png"; last=$now
+  adb logcat -d | grep -q "SELFTEST konec" && break
+  sleep 1
+done
 adb shell input keyevent KEYCODE_HOME
 sleep 26
 adb shell cmd statusbar expand-notifications; sleep 2; snap upozorneni
-adb shell dumpsys notification --noredact | grep -A 40 "pkg=$APP" | grep -E "android.title|android.text|channel" | head -5 | tee "$OUT/android-upozorneni.txt"
+adb shell dumpsys notification --noredact | grep -A 60 "pkg=$APP" | grep -E "android.title|android.text|mChannel|channel=" | head -5 | tee "$OUT/android-upozorneni.txt"
 adb logcat -d > /tmp/logcat.txt
 grep -oE "SELFTEST [^\"]*" /tmp/logcat.txt | sed 's/ -- .*//' | awk '!x[$0]++' | tee "$OUT/android-kontrola.txt"
-grep -E "FATAL|AndroidRuntime|chromium.*(ERROR|Uncaught)|Capacitor.*Error" /tmp/logcat.txt | head -40 > "$OUT/android-chyby.txt"
+grep -E "FATAL|AndroidRuntime|chromium.*(ERROR|Uncaught)|Capacitor.*(Error|error)" /tmp/logcat.txt | head -60 > "$OUT/android-chyby.txt"
 grep -q "SELFTEST konec" "$OUT/android-kontrola.txt"
