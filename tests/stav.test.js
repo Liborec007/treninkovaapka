@@ -1,8 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coachTips, personalRecords, weekStreak, weekSummary, weeklyGoals } from '../lib/engine.js'
-import { EQUIPMENT, exerciseMap, EXERCISES, muscleName, nameHit, searchExercises, targetOf } from '../lib/exercises.js'
-import { addTest, addWeight, getState, hydrate, mergeData, setPlan, syncable, takeDelivery } from '../lib/store.js'
+import { addDays } from '../lib/dates.js'
+import { advise, coachTips, exerciseHistory, nextUp, personalRecords, targetFor, weekStreak, weekSummary, weeklyGoals } from '../lib/engine.js'
+import { readSets, splitEntry } from '../lib/entry.js'
+import { EQUIPMENT, exerciseMap, EXERCISES, muscleName, nameHit, rankExercises, searchExercises, targetOf } from '../lib/exercises.js'
+import { brake, strain } from '../lib/load.js'
+import { addTest, addWeight, finishWorkout, getState, hydrate, logSets, mergeData, pickExercise, setPlan, startWorkout, syncable, takeDelivery } from '../lib/store.js'
 import { emptyDay } from '../lib/templates.js'
 
 const map = exerciseMap([])
@@ -99,4 +102,105 @@ test('rady kouče: hodinky bez cviků nic netvrdí o partiích, jedna série nen
   assert.ok(!coachTips(state([done(1)]), map, '2026-12-24').some((t) => t.kind === 'up'))
   const up = coachTips(state([done(2)]), map, '2026-12-24').find((t) => t.kind === 'up')
   assert.match(up.text, /^Naposledy .* Příště nalož/)
+})
+
+// ---- Zjednodušený zápis ----
+
+const setsOf = (text, ex, expect) => { const { q, tail } = splitEntry(text); return [q, readSets(tail, ex, expect).sets.map((s) => `${s.kg}x${s.n}`).join(' ')] }
+
+test('rychlý zápis přečte běžné způsoby, jak lidé série píšou', () => {
+  const w = { t: 'w' }
+  const b = { t: 'b' }
+  for (const [text, ex, expect, q, sets] of [
+    ['benč 60x8', w, 60, 'benč', '60x8'],
+    ['Dřep 3x8 80 kg', w, 0, 'dřep', '80x8 80x8 80x8'],
+    ['benč 62,5 × 6', w, 60, 'benč', '62.5x6'],
+    ['benč 60 kg 8 8 7', w, 60, 'benč', '60x8 60x8 60x7'],
+    ['benč 60x8 65x6', w, 60, 'benč', '60x8 65x6'],
+    ['benč 60 krát 8', w, 60, 'benč', '60x8'],
+    ['benč 8x60', w, 60, 'benč', '60x8'],
+    ['benč 3x8', w, 60, 'benč', '60x8 60x8 60x8'],
+    ['60x8 benč', w, 60, 'benč', '60x8'],
+    ['mrtvý tah 5x3x100kg', w, 0, 'mrtvý tah', '100x3 100x3 100x3 100x3 100x3'],
+    ['shyby 8,8,7', b, 0, 'shyby', '0x8 0x8 0x7'],
+    ['shyby 3x8', b, 0, 'shyby', '0x8 0x8 0x8'],
+    ['plank 45 s', { t: 't' }, 0, 'plank', '0x45'],
+    ['farmář 24kg 40m', { t: 'd', load: true }, 0, 'farmář', '24x40'],
+    ['benč', w, 60, 'benč', ''],
+    ['benč 999999x8', w, 60, 'benč', ''],
+  ]) assert.deepEqual(setsOf(text, ex, expect), [q, sets], text)
+  assert.equal(readSets('60', w).kg, 60) // jen váha: opakování se doptá
+})
+
+test('u běžných slov vyhraje základní cvik', () => {
+  for (const [q, id] of [['benč', 'bench'], ['dřep', 'squat'], ['shyby', 'pullup'], ['kliky', 'pushup'], ['mrtvý tah', 'deadlift'], ['plank', 'plank'], ['leg press', 'legpress']]) assert.equal(rankExercises(searchExercises(map, { q }), q)[0].id, id, q)
+  assert.equal(rankExercises(searchExercises(map, { q: 'dřep' }), 'dřep', new Map([['bss', 9]]))[0].id, 'squat')
+  assert.equal(rankExercises(searchExercises(map, { q: 'kladka' }), 'kladka', new Map([['cable-row', 9]]))[0].id, 'cable-row') // jinak rozhodne, co člověk dělá
+})
+
+const gym = (id, date, sets, extra = {}) => ({ id, kind: 'strength', name: 'Posilovna', date, start: new Date(`${date}T17:00`).getTime(), dur: 3000, items: [{ ex: 'bench', lo: 6, hi: 8, sets: sets.map(([kg, n]) => ({ kg, n })) }], updatedAt: 1, ...extra })
+const next = (sessions, opts) => { const hist = exerciseHistory(sessions, 'bench'); return advise(map.bench, targetFor(map.bench, hist), hist, { today: '2026-12-24', map, ...opts }) }
+
+test('kolik příště: přidat, zopakovat, zkusit víc při stagnaci', () => {
+  assert.equal(next([gym('a', '2026-12-21', [[60, 8], [60, 8], [60, 8]])]).kg, 62.5)
+  assert.deepEqual([next([gym('a', '2026-12-21', [[60, 8], [60, 7]])]).kg, next([gym('a', '2026-12-21', [[60, 8], [60, 7]])]).dir], [60, 'hold'])
+  const hard = [gym('a', '2026-12-21', [[60, 8], [60, 8]], { rpe: 4 })]
+  assert.deepEqual([next(hard).dir, next(hard).kg], ['hold', 60])
+  assert.equal(next([gym('a', '2026-12-21', [[60, 7], [60, 7]], { rpe: 1 })]).kg, 62.5) // bylo to lehké
+  const stuck = next(['2026-12-15', '2026-12-18', '2026-12-21'].map((d, i) => gym(`s${i}`, d, [[60, 7], [60, 6]])))
+  assert.equal(stuck.kg, 62.5)
+  assert.match(stuck.text, /stojíš na místě/)
+  // kdo cvičí pětky, tomu appka neubírá kvůli rozsahu 8 až 12
+  const fives = [gym('a', '2026-12-18', [[100, 5], [100, 5]]), gym('b', '2026-12-21', [[100, 5], [100, 5]])].map((s) => ({ ...s, items: [{ ...s.items[0], lo: undefined, hi: undefined }] }))
+  assert.equal(next(fives).kg, 102.5)
+})
+
+test('přetížení z hodinek: uber, nepřidávej, šetři nohy', () => {
+  const day = (n) => addDays('2026-12-24', -n)
+  const go = (n, min, hr) => ({ id: `r${n}`, src: 'garmin', kind: 'cardio', name: 'Běh', date: day(n), start: -n, dur: min * 60, hr, cardio: { type: 'run', min, hr }, updatedAt: 1 })
+  const base = [27, 25, 22, 20, 18, 15, 13, 11, 8].map((n) => go(n, 40, 140))
+  const st = (sessions, advice = null) => strain({ sessions, advice, profile: { hr: { z: [96, 115, 134, 153, 172], max: 191 } } }, '2026-12-24')
+  const bench = [gym('a', '2026-12-21', [[60, 8], [60, 8], [60, 8]])]
+  assert.equal(st([...base, go(5, 40, 140), go(3, 40, 140)]).level, 'ok')
+  const high = st([...base, go(5, 80, 158), go(3, 80, 158), go(2, 80, 158)])
+  assert.equal(high.level, 'high')
+  assert.deepEqual([next(bench, { strain: high }).dir, next(bench, { strain: high }).kg], ['ease', 55])
+  assert.match(next(bench, { strain: high }).text, /za posledních 7 dní/)
+  assert.equal(next(bench, { strain: { level: 'raised', why: 'zátěž roste' } }).kg, 60)
+  assert.equal(st([go(3, 40, 140)]).level, 'none') // málo dat, appka nic netvrdí
+  assert.equal(st([go(27, 20, 130), go(26, 20, 130), go(5, 30, 130), go(4, 30, 130), go(3, 30, 130), go(1, 30, 130)]).level, 'ok') // pár tréninků po pauze
+  assert.equal(st(base, { date: '2026-12-24', level: 'rest' }).level, 'high')
+  assert.equal(st(base, { date: '2026-12-23', level: 'rest' }).level, 'ok') // včerejší rada už neplatí
+  const hike = st([...base, go(5, 40, 140), { ...go(1, 180, 110), name: 'Túra', cardio: { type: 'walk', min: 180, hr: 110 } }])
+  assert.equal(brake(map.bench, { ...hike, level: 'ok' }), null)
+  assert.match(brake(map.squat, { ...hike, level: 'ok' }).why, /Túra/)
+})
+
+test('zápis v posilovně: výběr cviku, série, uložení a rozsah podle skutečnosti', () => {
+  startWorkout({ name: 'Posilovna', env: 'g', items: [] })
+  assert.equal(getState().active.picking, true)
+  pickExercise(map['row-mc'])
+  logSets([{ kg: 40, n: 10 }, { kg: 40, n: 10 }])
+  logSets([{ kg: 40, n: 9 }])
+  pickExercise(map.plank) // vybraný, ale nezapsaný cvik se neuloží
+  pickExercise(map['row-mc'])
+  assert.equal(getState().active.items.length, 2)
+  const id = finishWorkout()
+  const s = getState().sessions.find((x) => x.id === id)
+  assert.deepEqual(s.items.map((it) => [it.ex, it.lo, it.hi, it.sets.length]), [['row-mc', 7, 10, 3]])
+  assert.equal(s.name, 'Posilovna')
+  assert.ok(nextUp(getState(), map, s.date).some((x) => x.ex.id === 'row-mc' && x.r.kg === 40))
+})
+
+test('kdo si v den z plánu cvičí svoje, plán tím nesplní', () => {
+  const day = { kind: 'strength', name: 'Síla A', env: 'g', items: [{ ex: 'squat', sets: 3, lo: 6, hi: 8, kg: 40 }] }
+  startWorkout(day, 3, '2026-12-24')
+  pickExercise(map.bench)
+  logSets([{ kg: 60, n: 8 }])
+  let s = getState().sessions.find((x) => x.id === finishWorkout()) || getState().sessions.at(-1)
+  assert.deepEqual([s.name, s.forDate, s.dayIdx], ['Posilovna', undefined, null])
+  startWorkout(day, 3, '2026-12-24')
+  logSets([{ kg: 40, n: 8 }])
+  s = getState().sessions.find((x) => x.id === finishWorkout()) || getState().sessions.at(-1)
+  assert.deepEqual([s.name, s.forDate, s.items[0].of], ['Síla A', '2026-12-24', 3])
 })

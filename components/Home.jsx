@@ -1,8 +1,9 @@
 'use client'
 import { useMemo } from 'react'
 import { exerciseMap } from '@/lib/exercises.js'
-import { coachTips, dayMinutes, liveSessions, personalRecords, suggest, exerciseHistory, weekStreak, weekSummary, weeklyGoals, sessionVolume } from '@/lib/engine.js'
+import { advise, coachTips, dayMinutes, liveSessions, personalRecords, exerciseHistory, weekStreak, weekSummary, weeklyGoals, sessionVolume } from '@/lib/engine.js'
 import { RECOVERY } from '@/lib/cardio.js'
+import { strain } from '@/lib/load.js'
 import { DAYS, dow, fmtDateLong, fmtMinutes } from '@/lib/dates.js'
 import { count, num, setText, tons } from '@/lib/format.js'
 import { dismiss, usePlan, useStore } from '@/lib/store.js'
@@ -75,7 +76,8 @@ function Today({ s, map, today, onCardio, onStart }) {
       </section>
     )
   }
-  const ups = day.items.map((it) => ({ ex: map[it.ex], r: suggest(map[it.ex] || {}, it, exerciseHistory(s.sessions, it.ex), { today, map }) })).filter((x) => x.ex && x.r.dir === 'up' && x.r.kg > 0).slice(0, 2)
+  const st = strain(s, today)
+  const ups = day.items.map((it) => ({ ex: map[it.ex], r: advise(map[it.ex] || {}, it, exerciseHistory(s.sessions, it.ex), { today, map, strain: st }) })).filter((x) => x.ex && x.r.dir === 'up' && x.r.kg > 0).slice(0, 2)
   return (
     <section className="today">
       <div className="top">

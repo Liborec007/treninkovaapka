@@ -48,15 +48,21 @@ async function tap(text) {
   throw new Error(`není tu tlačítko ${text}`)
 }
 
-// Projde appku od úvodu po první sérii. Mezi kroky čeká, ať jde udělat snímek.
+// Napíše text do pole, jako by to udělal člověk
+async function write(text) {
+  const el = document.querySelector('.ask-ex input')
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, text)
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+  return sleep(1800)
+}
+
+// Projde appku od úvodu po druhou sérii. Mezi kroky čeká, ať jde udělat snímek.
 const walk = {
   bez_uctu: () => tap('Vyzkoušet bez účtu'),
-  kde: () => tap('Posilovna'),
-  cil: () => tap('Pokračovat'),
-  plan: () => tap('Push / Pull / Legs'),
-  trenovat: () => tap('Trénovat'),
-  podle_planu: () => tap('Push'),
-  serie: () => tap('hotová'),
+  posilovna: () => tap('Jsem v posilovně'),
+  cvik: () => write('benč 60x8'),
+  zapsat: () => tap('Zapsat Bench press'),
+  dalsi_serie: () => tap('Zapsat 2. sérii'),
 }
 
 // Výsledek jde do konzole i do souboru, odkud si ho kontrola přečte

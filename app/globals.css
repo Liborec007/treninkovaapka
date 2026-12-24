@@ -330,6 +330,59 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; line-he
 .pick b { display: block; font-size: 17px; font-weight: 700; }
 .pick small { color: var(--t2); font-size: 15px; }
 
+/* ---- Zjednodušené zobrazení ---- */
+.nav.three { grid-template-columns: repeat(3, 1fr); }
+.gym { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; width: 100%; min-height: 184px; padding: 24px 22px 22px; border-radius: 30px; background: var(--acc); color: var(--acc-ink); text-align: left; transition: transform 0.12s; }
+.gym:active { transform: scale(0.985); }
+.gym > span { flex: 1; min-width: 0; }
+.gym b { display: block; font-size: 34px; line-height: 1.04; font-weight: 750; letter-spacing: -0.035em; }
+.gym small { display: block; margin-top: 9px; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.gym .ramp { width: 34%; max-width: 130px; height: 118px; flex: none; }
+.gym .ramp i { background: rgba(3, 20, 13, 0.17); }
+.body-state { display: grid; gap: 10px; margin-top: 12px; padding: 16px 18px; border-radius: 20px; background: var(--card); }
+.body-state > div { grid-column: 2; }
+.body-state { grid-template-columns: auto 1fr; column-gap: 13px; }
+.body-state i { width: 14px; height: 14px; margin-top: 5px; border-radius: 50%; background: var(--r4); }
+.body-state.up i { background: var(--up); }
+.body-state.bad i { background: var(--bad); }
+.body-state b { font-size: 18px; font-weight: 700; }
+.body-state p { color: var(--t2); font-size: 15px; margin-top: 2px; }
+.body-state .advice { margin: 0; grid-column: 1 / -1; }
+.body-state > div:not(.advice) + .advice { padding-top: 12px; border-top: 1px solid var(--line); }
+.give { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 21px; font-weight: 750; letter-spacing: -0.03em; white-space: nowrap; }
+.give.up { color: var(--acc-t); }
+.give.down { color: var(--up); }
+.row > .give svg { color: inherit; }
+.quick h1 { font-size: 34px; margin-top: 6px; }
+.quick h1.long { font-size: 26px; }
+.quick .hint.up, .quick .hint.variant { background: var(--acc-soft); color: var(--acc-t); }
+.quick .name { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.quick .name .link { flex: none; }
+.quick .hint { margin-top: 12px; font-size: 17px; padding: 14px 15px; border-radius: 16px; }
+.hint.down { background: var(--up-soft); color: var(--up); }
+.ask-ex { position: relative; margin-top: 14px; }
+.ask-ex .input { min-height: 66px; padding: 0 54px 0 18px; font-size: 21px; font-weight: 600; border-radius: 18px; }
+.ask-ex .icon-btn { position: absolute; right: 8px; top: 11px; }
+.quick .entry { margin-top: 14px; }
+.quick .step { padding: 12px 10px 10px; border-radius: 22px; }
+.quick .step label { font-size: 17px; }
+.quick .step > div { grid-template-columns: 1fr 1fr; gap: 8px; }
+.quick .step input, .quick .step .ticking { grid-column: 1 / -1; grid-row: 1; height: 74px; line-height: 74px; font-size: 52px; }
+.quick .step input.l4 { font-size: 48px; }
+.quick .step input.l5 { font-size: 38px; }
+.quick .step button { height: 56px; border-radius: 16px; background: var(--line); }
+.quick .step button:active { background: var(--line2); }
+.quick .save { min-height: 76px; margin-top: 12px; border-radius: 22px; font-size: 24px; letter-spacing: -0.02em; line-height: 1.15; }
+.quick .save small { display: block; margin-top: 3px; font-size: 18px; font-weight: 650; }
+.quick .other { min-height: 58px; font-size: 18px; }
+.quick .written { margin-top: 14px; }
+.quick .written .row { min-height: 54px; padding: 5px 0; }
+.quick .written .no { width: 26px; color: var(--t2); font-weight: 600; }
+.quick .written b { font-size: 19px; }
+.feel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.feel button { min-height: 72px; border-radius: 18px; background: var(--card2); font-size: 19px; font-weight: 700; }
+.feel button[aria-pressed='true'] { background: var(--acc); color: var(--acc-ink); }
+
 /* ---- Příprava na závod ---- */
 .race-line { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 10px 14px 10px 10px; margin-bottom: 12px; border-radius: 17px; background: var(--card); }
 .race-line .left { display: grid; place-items: center; min-width: 58px; height: 46px; padding: 0 8px; border-radius: 12px; background: var(--up-soft); color: var(--up); font-size: 21px; font-weight: 650; }

@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { CARDIO } from '@/lib/cardio.js'
-import { addCardio, saveSession } from '@/lib/store.js'
+import { addCardio, saveSession, useStore } from '@/lib/store.js'
 import { dayKey } from '@/lib/dates.js'
 import { num, pace } from '@/lib/format.js'
 import { Icon, NumInput, Sheet, toast } from './ui.jsx'
@@ -24,6 +24,8 @@ function Form({ init, session, onClose }) {
   const [f, setF] = useState({ type: init?.type || 'run', min: init?.min ?? null, km: init?.km ?? null, hr: init?.hr ?? null, elev: init?.elev ?? null, note: session ? init.note || '' : '', date: init?.date || today })
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }))
   const kind = CARDIO[f.type]
+  const { simple } = useStore().settings
+  const [more, setMore] = useState(!simple || !!session)
   const save = () => {
     const clean = { type: f.type, min: f.min, km: kind.km ? f.km : null, hr: f.hr, elev: kind.elev ? f.elev : null }
     const name = init?.name && init.type === f.type ? init.name : kind.name
@@ -42,12 +44,13 @@ function Form({ init, session, onClose }) {
       <div className="two">
         <label className="field"><span>Čas</span><span className="input-unit"><NumInput value={f.min} onChange={set('min')} max={1440} placeholder="30" /><i>min</i></span></label>
         {kind.km && <label className="field"><span>Vzdálenost</span><span className="input-unit"><NumInput value={f.km} onChange={set('km')} max={500} placeholder="5" /><i>km</i></span></label>}
-        <label className="field"><span>Průměrný tep</span><span className="input-unit"><NumInput value={f.hr} onChange={set('hr')} max={230} decimals={false} placeholder="nepovinné" /></span></label>
+        {more && <><label className="field"><span>Průměrný tep</span><span className="input-unit"><NumInput value={f.hr} onChange={set('hr')} max={230} decimals={false} placeholder="nepovinné" /></span></label>
         {kind.elev && <label className="field"><span>Převýšení</span><span className="input-unit"><NumInput value={f.elev} onChange={set('elev')} max={9000} decimals={false} placeholder="nepovinné" /><i>m</i></span></label>}
-        <label className="field"><span>Den</span><input className="input" type="date" value={f.date} max={today} onChange={(e) => e.target.value && set('date')(e.target.value)} /></label>
+        <label className="field"><span>Den</span><input className="input" type="date" value={f.date} max={today} onChange={(e) => e.target.value && set('date')(e.target.value)} /></label></>}
       </div>
       {p && <p style={{ marginTop: 14 }}>Tempo <b>{p}</b></p>}
-      <label className="field"><span>Poznámka</span><textarea className="input" maxLength={300} value={f.note} onChange={(e) => set('note')(e.target.value)} /></label>
+      {!more && <button type="button" className="link" style={{ marginTop: 14 }} onClick={() => setMore(true)}>Byl to jiný den, nebo chceš zapsat víc?</button>}
+      {more && <label className="field"><span>Poznámka</span><textarea className="input" maxLength={300} value={f.note} onChange={(e) => set('note')(e.target.value)} /></label>}
       <button className="btn primary wide" style={{ marginTop: 18 }} disabled={!f.min}>Uložit</button>
     </form>
   )

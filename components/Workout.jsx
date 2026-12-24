@@ -3,14 +3,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { exerciseMap, fallbackExercise, targetOf } from '@/lib/exercises.js'
 import { bestSet, exerciseHistory } from '@/lib/engine.js'
 import { clock, countdown } from '@/lib/dates.js'
-import { count, num, setText, targetText } from '@/lib/format.js'
+import { count, num, setText, targetText, tie } from '@/lib/format.js'
 import { buzz, native } from '@/lib/native.js'
 import { planAt } from '@/lib/race.js'
 import { buildItem, discardWorkout, finishWorkout, patchActive, useStore } from '@/lib/store.js'
 import { ask, go, Icon, Ramp, rampColor, Sheet, Stepper, toast, useNow } from './ui.jsx'
 import { ExerciseInfo, ExercisePicker, PhotoFinder } from './exercises.jsx'
 
-const doneCount = (it) => it.sets.filter((x) => x.done).length
+export const doneCount = (it) => it.sets.filter((x) => x.done).length
+export const HINT_ICON = { up: 'arrowUp', variant: 'arrowUp', down: 'arrowDown', back: 'arrowDown', ease: 'arrowDown', good: 'check' }
 const isDone = (it) => it.sets.every((x) => x.done)
 
 // Cviky ve stejné superserii, které jdou hned po sobě
@@ -45,13 +46,13 @@ export function nextStep(items, i, restDefault) {
 }
 
 let audio = null
-const unlockAudio = () => {
+export const unlockAudio = () => {
   try {
     audio ??= new (window.AudioContext || window.webkitAudioContext)()
     if (audio.state === 'suspended') audio.resume()
   } catch {}
 }
-function beep() {
+export function beep() {
   if (!audio) return
   ;[0, 0.22, 0.44].forEach((t, i) => {
     const o = audio.createOscillator()
@@ -66,7 +67,7 @@ function beep() {
   })
 }
 
-function RestDock({ active, settings, label }) {
+export function RestDock({ active, settings, label }) {
   const now = useNow(250)
   const left = Math.ceil((active.restEnd - now) / 1000)
   const over = left <= 0
@@ -133,8 +134,8 @@ function FocusCard({ item, index, ex, map, settings, onMenu, onDone, onSwap }) {
         <button className="icon-btn" onClick={onMenu} aria-label={`Možnosti: ${ex.n}`}><Icon name="more" /></button>
       </div>
       <div className={`hint ${item.hint.dir}`}>
-        <Icon name={{ up: 'arrowUp', variant: 'arrowUp', down: 'arrowDown', back: 'arrowDown', good: 'check' }[item.hint.dir] || 'info'} size={20} />
-        <span>{item.hint.text}{next && doneCount(item) === 0 && <><br /><button className="link" style={{ color: 'inherit', textDecoration: 'underline', margin: 0, padding: '6px 0 0' }} onClick={() => onSwap(next)}>Vyměnit za {next.n}</button></>}</span>
+        <Icon name={HINT_ICON[item.hint.dir] || 'info'} size={20} />
+        <span>{tie(item.hint.text)}{next && doneCount(item) === 0 && <><br /><button className="link" style={{ color: 'inherit', textDecoration: 'underline', margin: 0, padding: '6px 0 0' }} onClick={() => onSwap(next)}>Vyměnit za {next.n}</button></>}</span>
       </div>
       <div className="sets">
         {item.sets.map((x, k) => (
@@ -172,6 +173,27 @@ function FocusCard({ item, index, ex, map, settings, onMenu, onDone, onSwap }) {
   )
 }
 
+// Displej zůstane při tréninku rozsvícený
+export function useAwake(on) {
+  useEffect(() => {
+    if (!on) return
+    if (native()) { native().awake(true); return () => native().awake(false) }
+    if (!navigator.wakeLock) return
+    let lock = null
+    let off = false
+    const get = () => document.visibilityState === 'visible' && navigator.wakeLock.request('screen').then((l) => (off ? l.release() : (lock = l))).catch(() => {})
+    get()
+    document.addEventListener('visibilitychange', get)
+    return () => { off = true; document.removeEventListener('visibilitychange', get); lock?.release().catch(() => {}) }
+  }, [on])
+}
+
+export const isRecord = (ex, set, past, today = []) => {
+  if (!past.length) return false
+  const best = bestSet([...past.map((h) => h.best), ...today])
+  return set.kg > (best.kg || 0) || (set.kg === (best.kg || 0) && set.n > best.n && ex.t !== 'w')
+}
+
 export default function Workout() {
   const s = useStore()
   const a = s.active
@@ -183,18 +205,7 @@ export default function Workout() {
   const [swapping, setSwapping] = useState(null)
   const mounted = useRef(false)
 
-  // Displej zůstane při tréninku rozsvícený
-  useEffect(() => {
-    if (!s.settings.awake) return
-    if (native()) { native().awake(true); return () => native().awake(false) }
-    if (!navigator.wakeLock) return
-    let lock = null
-    let off = false
-    const get = () => document.visibilityState === 'visible' && navigator.wakeLock.request('screen').then((l) => (off ? l.release() : (lock = l))).catch(() => {})
-    get()
-    document.addEventListener('visibilitychange', get)
-    return () => { off = true; document.removeEventListener('visibilitychange', get); lock?.release().catch(() => {}) }
-  }, [s.settings.awake])
+  useAwake(s.settings.awake)
 
   const focusUid = a?.items[a.focus]?.uid
   useEffect(() => {
@@ -203,7 +214,10 @@ export default function Workout() {
   }, [focusUid])
 
   useEffect(() => { if (!a) go('') }, [a])
-  if (!a) return null
+  // Cvik ze zjednodušeného zápisu ještě nemá žádnou sérii, tady se jedna nabídne
+  const bare = a?.items.some((it) => !it.sets.length)
+  useEffect(() => { if (bare) patchActive((d) => { for (const it of d.items) if (!it.sets.length) it.sets.push({ kg: it.hint.kg || 0, n: it.hint.n || it.hi, done: false }) }) }, [bare])
+  if (!a || bare) return null
 
   const exOf = (id) => map[id] || fallbackExercise(id)
   const total = a.items.reduce((n, it) => n + it.sets.length, 0)
@@ -217,7 +231,7 @@ export default function Workout() {
     const ex = exOf(it.ex)
     const set = { ...it.sets[j], ...measured }
     const past = exerciseHistory(s.sessions, it.ex)
-    const soFar = bestSet([...past.map((h) => h.best), ...it.sets.filter((x) => x.done)])
+    const record = isRecord(ex, set, past, it.sets.filter((x) => x.done))
     patchActive((d) => {
       const x = Object.assign(d.items[i].sets[j], measured, { done: true, doneAt: Date.now() })
       // Další série začíná na tom, co šlo teď. U stopek zůstává původní cíl.
@@ -228,7 +242,7 @@ export default function Workout() {
       d.restEnd = step.rest > 0 ? Date.now() + step.rest * 1000 : null
     })
     if (s.settings.vibrate) buzz('tap')
-    if (past.length && (set.kg > (soFar.kg || 0) || (set.kg === (soFar.kg || 0) && set.n > soFar.n && ex.t !== 'w'))) toast(`Nový rekord: ${setText(ex, set)}`, { kind: 'record', icon: 'trophy' })
+    if (record) toast(`Nový rekord: ${setText(ex, set)}`, { kind: 'record', icon: 'trophy' })
   }
 
   const addExercise = (ex) => {

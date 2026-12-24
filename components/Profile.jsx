@@ -65,6 +65,7 @@ export default function Profile() {
   const s = useStore()
   const map = useMemo(() => exerciseMap(s.custom), [s.custom])
   const [help, setHelp] = useState(false)
+  const [more, setMore] = useState(!s.settings.simple) // zjednodušené zobrazení ukáže zbytek až na klepnutí
   const install = useInstall()
   const set = s.settings
   const plan = usePlan(dayKey())
@@ -81,15 +82,16 @@ export default function Profile() {
         <div>
           <section className="block" style={{ marginTop: 0 }}><h2>Účet</h2><AccountPanel /></section>
           <WatchesPanel />
-          <section className="block">
+          <section className="block"><h2>Zobrazení</h2><Toggle checked={!set.simple} onChange={(on) => { saveSettings({ simple: !on }); setMore(on) }}><b style={{ display: 'block' }}>Podrobné zobrazení</b><small className="muted">Plán, týdenní cíle, grafy a úpravy sérií přímo při tréninku</small></Toggle></section>
+          {more && <section className="block">
             <h2>O tobě</h2>
             <label className="field"><span>Jméno</span><input className="input" defaultValue={s.profile.name} key={s.profile.name} maxLength={40} autoComplete="given-name" placeholder="Nepovinné" onBlur={(e) => e.target.value.trim() !== s.profile.name && saveProfile({ name: e.target.value.trim() })} /></label>
             <div className="field"><span>Cíl</span><div className="chips">{GOALS.map(([k, v]) => <button key={k} className="chip" aria-pressed={s.profile.goal === k} onClick={() => saveProfile({ goal: k })}>{v}</button>)}</div></div>
             <div className="field"><span>Zkušenosti</span><Seg label="Zkušenosti" value={s.profile.level} options={LEVELS} onChange={(level) => saveProfile({ level })} /></div>
             <div className="field"><span>Kde nejčastěji trénuješ</span><Seg label="Prostředí" value={s.profile.env} options={Object.entries(ENVS).map(([k, v]) => [k, v.name])} onChange={(env) => saveProfile({ env })} /></div>
             <MaxHr />
-          </section>
-          <section className="block">
+          </section>}
+          {!set.simple && <section className="block">
             <h2>Týdenní cíle</h2>
             <p className="muted small">Prázdné pole znamená, že cíl spočítá appka podle plánu a posledních týdnů.</p>
             <label className="field"><span>Tréninky</span><NumInput value={set.goals.workouts} max={14} decimals={false} placeholder={`teď ${num(auto.workouts)}`} onChange={(v) => goal('workouts', v)} /></label>
@@ -98,10 +100,11 @@ export default function Profile() {
               <label className="field"><span>Objem</span><span className="input-unit"><NumInput value={set.goals.volume} max={999999} decimals={false} placeholder={num(auto.volume, 0)} onChange={(v) => goal('volume', v)} /><i>kg</i></span></label>
             </div>
             <p className="muted small" style={{ marginTop: 10 }}>Podle appky teď: {num(auto.workouts)}×, {fmtMinutes(auto.minutes)}{auto.volume ? `, ${tons(auto.volume)}` : ''}.</p>
-          </section>
+          </section>}
         </div>
         <div>
-          <section className="block">
+          {!more && <button className="btn wide" style={{ marginTop: 26 }} onClick={() => setMore(true)}>Další nastavení</button>}
+          {more && <section className="block">
             <h2>Při tréninku</h2>
             <div className="field"><span>Pauza mezi sériemi</span><Seg label="Pauza" value={set.rest} options={[[60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']]} onChange={(rest) => saveSettings({ rest })} /><small>Platí u cviků, které nemají v plánu vlastní pauzu.</small></div>
             <div className="rows" style={{ marginTop: 10 }}>
@@ -110,7 +113,7 @@ export default function Profile() {
               {native() && <Toggle checked={set.alarm} onChange={async (alarm) => { if (alarm && !(await native().allowAlarm())) return toast('Povol appce upozornění v nastavení telefonu', { ms: 5000 }); saveSettings({ alarm }) }}>Upozornit na konec pauzy i se zhasnutým displejem</Toggle>}
               <Toggle checked={set.awake} onChange={(awake) => saveSettings({ awake })}>Nechat displej rozsvícený</Toggle>
             </div>
-          </section>
+          </section>}
           <section className="block"><h2>Vzhled</h2><Seg label="Vzhled" value={set.theme} options={[['auto', 'Automaticky'], ['dark', 'Tmavý'], ['light', 'Světlý']]} onChange={(theme) => saveSettings({ theme })} /></section>
           <section className="block">
             <h2>Data</h2>

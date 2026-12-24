@@ -19,10 +19,13 @@ import Onboarding from './Onboarding.jsx'
 import Plan from './Plan.jsx'
 import Profile from './Profile.jsx'
 import Progress from './Progress.jsx'
+import Quick from './Quick.jsx'
+import SimpleHome from './Simple.jsx'
 import Summary from './Summary.jsx'
 import Workout from './Workout.jsx'
 
 const TABS = [['', 'home', 'Domů'], ['plan', 'plan', 'Plán'], null, ['pokrok', 'bars', 'Pokrok'], ['profil', 'user', 'Profil']]
+const SIMPLE_TABS = [TABS[0], TABS[3], TABS[4]]
 
 function Running({ active }) {
   const now = useNow(1000)
@@ -113,9 +116,10 @@ function Shell() {
 
   if (!s.onboarded) return <><Onboarding /><Hosts /></>
 
+  const { simple } = s.settings
   const full = tab === 'trenink' || tab === 'souhrn' || tab === 'zaznam' || tab === 'ucet' || tab === 'garmin' || tab === 'hodinky'
   const screen = {
-    trenink: () => <Workout />,
+    trenink: () => (simple ? <Quick /> : <Workout />),
     souhrn: () => <Summary id={path[0]} fresh />,
     zaznam: () => <Summary id={path[0]} />,
     ucet: () => <AccountScreen path={path} />,
@@ -124,14 +128,14 @@ function Shell() {
     plan: () => <Plan path={path} onCardio={setCardio} />,
     pokrok: () => <Progress path={path} />,
     profil: () => <Profile />,
-  }[tab] || (() => <Home onCardio={setCardio} onStart={() => setStart(true)} />)
+  }[tab] || (() => (simple ? <SimpleHome onCardio={setCardio} /> : <Home onCardio={setCardio} onStart={() => setStart(true)} />))
 
   return (
     <div className={`app ${full ? '' : 'with-nav'}`}>
       {!full && (
-        <nav className="nav" aria-label="Hlavní">
+        <nav className={`nav ${simple ? 'three' : ''}`} aria-label="Hlavní">
           <div className="brand"><Logo /></div>
-          {TABS.map((t) => t ? (
+          {(simple ? SIMPLE_TABS : TABS).map((t) => t ? (
             <a key={t[0]} href={`#/${t[0]}`} aria-current={tab === t[0] || (t[0] === '' && !['plan', 'pokrok', 'profil'].includes(tab)) ? 'page' : undefined}><Icon name={t[1]} size={24} />{t[2]}</a>
           ) : (
             <button key="go" className="go" onClick={() => (s.active ? go('trenink') : setStart(true))}><span><Icon name="dumbbell" size={25} /></span>Trénovat</button>
@@ -139,7 +143,7 @@ function Shell() {
         </nav>
       )}
       <Guard at={hash}>{screen()}</Guard>
-      {!full && s.active && <Running active={s.active} />}
+      {!full && s.active && !(simple && !['plan', 'pokrok', 'profil'].includes(tab)) && <Running active={s.active} />}
       <StartSheet open={start} onClose={() => setStart(false)} onCardio={setCardio} />
       <CardioSheet open={!!cardio} onClose={() => setCardio(null)} init={cardio} />
       <Hosts />

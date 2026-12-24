@@ -89,6 +89,7 @@ export default function Progress({ path }) {
   const gains = useMemo(() => gainStats(sessions, map, today), [sessions, map, today])
   const [info, setInfo] = useState(null)
   const [all, setAll] = useState(false)
+  const [more, setMore] = useState(!s.settings.simple)
   const [shown, setShown] = useState(12)
   const chosen = prs.find((r) => r.ex.id === path[0]) || prs[0]
   const hist = useMemo(() => (chosen ? exerciseHistory(sessions, chosen.ex.id) : []), [chosen, sessions])
@@ -130,12 +131,16 @@ export default function Progress({ path }) {
               <ExerciseChart ex={chosen.ex} hist={hist} />
             </section>
           )}
-          <Weeks sessions={sessions} map={map} today={today} />
-          <Vo2 list={s.vo2.filter((x) => !x.deleted)} />
-          <Body s={s} today={today} />
+          {more ? (
+            <>
+              <Weeks sessions={sessions} map={map} today={today} />
+              <Vo2 list={s.vo2.filter((x) => !x.deleted)} />
+              <Body s={s} today={today} />
+            </>
+          ) : <button className="btn wide" style={{ marginTop: 22 }} onClick={() => setMore(true)}>Další grafy a tělesná váha</button>}
         </div>
         <div>
-          {gains.heaviest && (
+          {more && gains.heaviest && (
             <section className="block">
               <h2>Nárůst vah</h2>
               {gains.perMonth !== null ? (

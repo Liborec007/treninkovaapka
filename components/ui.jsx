@@ -205,9 +205,12 @@ export function NumInput({ value, onChange, min = 0, max = 9999, decimals = true
   )
 }
 
-export function Stepper({ label, value, step, onChange, min = 0, max = 999, decimals = true }) {
+// blank = pole může zůstat prázdné, dokud člověk nenapíše číslo
+export function Stepper({ label, value, step, onChange, min = 0, max = 999, decimals = true, blank = false, start = step }) {
   const v = Number(value) || 0
+  const empty = blank && (value === null || value === undefined)
   const move = (dir) => {
+    if (empty) return onChange(start)
     const next = dir > 0 ? Math.floor(v / step + 1e-6) * step + step : Math.ceil(v / step - 1e-6) * step - step
     onChange(clamp(Math.round(next * 100) / 100, min, max))
   }
@@ -217,7 +220,7 @@ export function Stepper({ label, value, step, onChange, min = 0, max = 999, deci
       <label htmlFor={id}>{label}</label>
       <div>
         <button type="button" onClick={() => move(-1)} aria-label={`Ubrat: ${label}`}><Icon name="minus" /></button>
-        <NumInput id={id} className={['l4', 'l5'][num(v).length - 4] || (num(v).length > 5 ? 'l5' : '')} value={v} min={min} max={max} decimals={decimals} onChange={(x) => onChange(x ?? 0)} />
+        <NumInput id={id} className={['l4', 'l5'][num(v).length - 4] || (num(v).length > 5 ? 'l5' : '')} value={empty ? null : v} placeholder={blank ? '?' : undefined} min={min} max={max} decimals={decimals} onChange={(x) => onChange(x ?? (blank ? null : 0))} />
         <button type="button" onClick={() => move(1)} aria-label={`Přidat: ${label}`}><Icon name="plus" /></button>
       </div>
     </div>

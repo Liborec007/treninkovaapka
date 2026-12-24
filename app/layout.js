@@ -3,7 +3,7 @@ import '@fontsource-variable/jetbrains-mono/index.css'
 import './globals.css'
 
 const title = 'TréninkováAppka'
-const description = 'Zapisuj série, sleduj rekordy a nech si poradit, kolik naložit příště. Posilovna, doma, venku i běh. Funguje i bez signálu.'
+const description = 'Napiš cvik, kila a opakování. Appka si to pamatuje, hlídá únavu z hodinek a řekne ti, kolik dát příště. Funguje i bez signálu.'
 
 export const metadata = {
   metadataBase: new URL('https://www.treninkovaapka.cz'),

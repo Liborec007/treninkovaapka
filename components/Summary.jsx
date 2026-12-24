@@ -1,18 +1,21 @@
 'use client'
 import { fromWatch } from '@/lib/garmin.js'
 import { useMemo, useState } from 'react'
-import { ENVS, exerciseMap, fallbackExercise, targetOf } from '@/lib/exercises.js'
-import { exerciseHistory, forNext, newRecords, sessionSets, sessionVolume, suggest } from '@/lib/engine.js'
+import { ENVS, exerciseMap, fallbackExercise } from '@/lib/exercises.js'
+import { exerciseHistory, forNext, newRecords, sessionSets, sessionVolume, suggest, targetFor } from '@/lib/engine.js'
+import { strain } from '@/lib/load.js'
 import { CARDIO } from '@/lib/cardio.js'
 import { COACH_ERRORS, requestReview } from '@/lib/coach.js'
 import { addDays, dayKey, fmtDateLong, fmtMinutes } from '@/lib/dates.js'
 import { planAt } from '@/lib/race.js'
-import { num, plural, setText, tons, unitOf } from '@/lib/format.js'
+import { num, plural, setText, tie, tons, unitOf } from '@/lib/format.js'
 import { deleteSession, saveCoach, saveSession, useStore } from '@/lib/store.js'
 import { ask, go, Icon, NumInput, Ramp, Sheet, toast } from './ui.jsx'
 import { cardioDetail, CardioSheet } from './cardio.jsx'
+import { Give } from './Quick.jsx'
 
 const FEEL = ['Lehký', 'Příjemný', 'Těžký', 'Velmi těžký', 'Naplno']
+const FEEL3 = [[1, 'Lehké'], [2, 'Akorát'], [4, 'Těžké']] // zjednodušené, řídí se podle toho rada na příště
 
 export function CoachReview({ compact }) {
   const s = useStore()
@@ -104,9 +107,18 @@ export default function Summary({ id, fresh }) {
   const targets = Object.fromEntries((planAt(s.plan, addDays(dayKey(), 7))?.days || []).flatMap((d) => d.items || []).map((it) => [it.ex, it]))
   const next = strength && fresh ? x.items.map((it) => {
     const ex = map[it.ex] || fallbackExercise(it.ex)
-    const t = targets[it.ex] || { lo: it.lo || 8, hi: it.hi || 12, sets: targetOf(ex)[0] }
-    return { ex, r: suggest(ex, t, exerciseHistory(s.sessions, it.ex), { map }) }
+    const hist = exerciseHistory(s.sessions, it.ex)
+    return { ex, r: suggest(ex, targetFor(ex, hist, targets[it.ex]), hist, { map }) }
   }) : []
+  const { simple } = s.settings
+  const load = next.length ? strain(s) : null
+  const feel = strength && (
+    <section className="block">
+      <h2>{simple ? 'Jaké to bylo?' : 'Jaký to byl trénink?'}</h2>
+      {simple ? <div className="feel">{FEEL3.map(([v, f]) => <button key={v} aria-pressed={x.rpe === v || (v === 2 && x.rpe === 3) || (v === 4 && x.rpe === 5)} onClick={() => saveSession({ ...x, rpe: v })}>{f}</button>)}</div>
+        : <div className="rpe">{FEEL.map((f, i) => <button key={f} aria-pressed={x.rpe === i + 1} onClick={() => saveSession({ ...x, rpe: x.rpe === i + 1 ? null : i + 1 })}>{f}</button>)}</div>}
+    </section>
+  )
   const remove = async () => {
     if (await ask({ title: 'Smazat záznam?', text: 'Zmizí i ze statistik a rekordů.', yes: 'Smazat', danger: true })) { back(); deleteSession(x.id) }
   }
@@ -125,7 +137,7 @@ export default function Summary({ id, fresh }) {
       <div className="finish">
         {strength ? <Ramp total={5} done={5} from={36} /> : <span className="badge-icon blue" style={{ margin: '0 auto 14px', width: 60, height: 60 }}><Icon name={CARDIO[x.cardio.type]?.icon || 'run'} size={30} /></span>}
         <h1>{fresh ? `${x.name}: hotovo` : x.name}</h1>
-        <p className="muted" style={{ marginTop: 4 }}>{fmtDateLong(x.date)}{strength && ENVS[x.env] ? `, ${ENVS[x.env].name.toLowerCase()}` : ''}</p>
+        <p className="muted" style={{ marginTop: 4 }}>{fmtDateLong(x.date)}{strength && ENVS[x.env] && ENVS[x.env].name !== x.name ? `, ${ENVS[x.env].name.toLowerCase()}` : ''}</p>
         {strength ? (
           <div className="stats">
             <div className="stat"><b>{x.dur ? fmtMinutes(x.dur / 60) : '–'}</b><span>čas</span></div>
@@ -147,18 +159,25 @@ export default function Summary({ id, fresh }) {
         </section>
       )}
 
+      {simple && fresh && feel}
+
       {next.length > 0 && (
         <section className="block">
-          <h2>Příště</h2>
+          <h2>{simple ? 'Kolik dát příště' : 'Příště'}</h2>
           <ul className="list">
             {next.map(({ ex, r }) => (
               <li key={ex.id} className="row">
-                <span className="grow"><b>{ex.n}</b><small>{forNext(r.text)}</small></span>
-                {r.dir === 'up' && <span className="tag up"><Icon name="arrowUp" size={15} />{r.kg > 0 ? `${num(r.kg)} kg` : num(r.n)}</span>}
-                {r.dir === 'down' && <span className="tag"><Icon name="arrowDown" size={15} />{num(r.kg)} kg</span>}
+                <span className="grow"><b>{ex.n}</b><small>{tie(forNext(r.text))}</small></span>
+                {simple ? <Give ex={ex} r={r} /> : (
+                  <>
+                    {r.dir === 'up' && <span className="tag up"><Icon name="arrowUp" size={15} />{r.kg > 0 ? `${num(r.kg)} kg` : num(r.n)}</span>}
+                    {r.dir === 'down' && <span className="tag"><Icon name="arrowDown" size={15} />{num(r.kg)} kg</span>}
+                  </>
+                )}
               </li>
             ))}
           </ul>
+          {(load.level === 'high' || load.level === 'raised') && <p className="note up" style={{ marginTop: 12 }}>{load.why[0].toUpperCase() + load.why.slice(1)}. Jestli to do příště nepoleví, appka ti sama řekne, ať nepřidáváš.</p>}
         </section>
       )}
 
@@ -173,13 +192,14 @@ export default function Summary({ id, fresh }) {
         </section>
       )}
 
-      <section className="block">
-        <h2>Jaký to byl trénink?</h2>
-        <div className="rpe">{FEEL.map((f, i) => <button key={f} aria-pressed={x.rpe === i + 1} onClick={() => saveSession({ ...x, rpe: x.rpe === i + 1 ? null : i + 1 })}>{f}</button>)}</div>
-        <label className="field"><span className="sr">Poznámka</span><textarea key={x.id} className="input" placeholder="Poznámka pro příště" maxLength={300} defaultValue={x.note} onBlur={(e) => e.target.value !== x.note && saveSession({ ...x, note: e.target.value })} /></label>
-      </section>
+      {!(simple && fresh) && (
+        <>
+          {feel || <section className="block"><h2>Jaký to byl trénink?</h2><div className="rpe">{FEEL.map((f, i) => <button key={f} aria-pressed={x.rpe === i + 1} onClick={() => saveSession({ ...x, rpe: x.rpe === i + 1 ? null : i + 1 })}>{f}</button>)}</div></section>}
+          <label className="field"><span className="sr">Poznámka</span><textarea key={x.id} className="input" placeholder="Poznámka pro příště" maxLength={300} defaultValue={x.note} onBlur={(e) => e.target.value !== x.note && saveSession({ ...x, note: e.target.value })} /></label>
+        </>
+      )}
 
-      {fresh && strength && <section className="block"><h2>AI kouč</h2><CoachReview /></section>}
+      {fresh && strength && !simple && <section className="block"><h2>AI kouč</h2><CoachReview /></section>}
       {fresh && <button className="btn primary wide" style={{ marginTop: 28 }} onClick={() => go('')}>Zavřít</button>}
 
       {editing && strength && <EditSession session={x} map={map} onClose={() => setEditing(false)} />}
