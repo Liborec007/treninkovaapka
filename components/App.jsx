@@ -6,6 +6,7 @@ import { native } from '@/lib/native.js'
 import { saveSettings, useStore } from '@/lib/store.js'
 import { startSync } from '@/lib/sync.js'
 import { checkBox, sendToBox } from '@/lib/box.js'
+import { garminNow } from '@/lib/connect.js'
 import { healthNow } from '@/lib/phone.js'
 import { count } from '@/lib/format.js'
 import { ask, go, Hosts, Icon, Logo, Mark, toast, useHash, useNow } from './ui.jsx'
@@ -79,17 +80,17 @@ function Shell() {
   useEffect(() => startSync(), [])
   // Nové aktivity z hodinek si appka vyzvedne při otevření
   useEffect(() => {
-    if (!s.settings.box && !s.settings.health) return
+    if (!s.settings.box && !s.settings.health && !s.settings.garminKey) return
     const look = async () => {
       if (document.visibilityState !== 'visible') return
-      const got = [await checkBox(), await healthNow()]
-      const n = got.reduce((a, r) => a + (r ? r.added + r.paired : 0), 0)
+      const got = [await checkBox(), await healthNow(), await garminNow()]
+      const n = got.reduce((a, r) => a + (r && !r.error ? r.added + r.paired : 0), 0)
       if (n) toast(`Z hodinek ${n === 1 ? 'přibyla' : 'přibylo'}: ${count(n, 'aktivita', 'aktivity', 'aktivit')}`, { icon: 'check' })
     }
     look()
     document.addEventListener('visibilitychange', look)
     return () => document.removeEventListener('visibilitychange', look)
-  }, [s.settings.box, s.settings.health])
+  }, [s.settings.box, s.settings.health, s.settings.garminKey])
   // Odkaz na napojení počká, než se dokončí přihlášení
   useEffect(() => {
     if (!s.onboarded) { if (tab === 'garmin' && path[0]) sessionStorage.setItem('garmin', path[0]); return }

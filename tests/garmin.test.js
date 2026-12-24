@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { garminType, mergeActivities, mergeParcel, mergeVo2, readParcel, toSession } from '../lib/garmin.js'
+import { fromConnect, garminType, hrvAdvice, mergeActivities, mergeParcel, mergeVo2, readParcel, toSession } from '../lib/garmin.js'
 import { suggest } from '../lib/engine.js'
 import { EX } from '../lib/exercises.js'
 
@@ -83,4 +83,36 @@ test('vložená data se nejdřív zkontrolují', () => {
   assert.match(readParcel('{}').error, /nic není/)
   assert.match(readParcel('{"activities":[{"id":1,"s":"včera"}]}').error, /začátek/)
   assert.match(readParcel('{"zones":{"z":[1,2],"max":190}}').error, /pět/)
+})
+
+test('odpověď přímo z Garminu má stejný tvar jako zásilka, nic se nezdvojí', () => {
+  const raw = {
+    activities: [
+      { activityId: 1, activityName: 'Havířov Běh', startTimeLocal: '2026-12-20 09:38:38', activityType: { typeKey: 'running' }, distance: 6014.31, duration: 1766.2, averageHR: 160, maxHR: 181, elevationGain: 40, calories: 472 },
+      { activityId: 2, activityName: 'Silový trénink', startTimeLocal: '2026-12-21T16:17:04.0', activityType: { typeKey: 'strength_training' }, distance: 0, duration: 2800.9, averageHR: 107, maxHR: 135 },
+      { activityId: null }, null,
+    ],
+    zones: [{ sport: 'DEFAULT', zone1Floor: 1, zone2Floor: 2, zone3Floor: 3, zone4Floor: 4, zone5Floor: 5, maxHeartRateUsed: 9 }, { sport: 'RUNNING', zone1Floor: 110, zone2Floor: 127, zone3Floor: 145, zone4Floor: 156, zone5Floor: 166, maxHeartRateUsed: 193 }],
+    vo2: [{ generic: { calendarDate: '2026-12-20', vo2MaxPreciseValue: 46.6, vo2MaxValue: 47 }, cycling: null }, { generic: null, cycling: { calendarDate: '2026-12-20', vo2MaxValue: 50 } }],
+    hrv: { hrvSummaries: [{ calendarDate: '2026-12-24', weeklyAvg: 52, lastNightAvg: 41, status: 'BALANCED' }] },
+  }
+  const d = fromConnect(raw)
+  assert.equal(d.activities.length, 2)
+  assert.deepEqual(d.zones, { z: [110, 127, 145, 156, 166], max: 193 })
+  assert.deepEqual(d.vo2, [{ date: '2026-12-20', v: 46.6 }])
+  const first = mergeActivities([], [{ id: 1, t: 'running', n: 'Havířov Běh', s: '2026-12-20 09:38:38', d: 1766, m: 6014, hr: 160, max: 181, up: 40 }])
+  const again = mergeActivities(first.sessions, d.activities)
+  assert.deepEqual([again.added, again.sessions.length], [1, 2])
+  assert.deepEqual(fromConnect({ activities: null, zones: null, vo2: null, hrv: null }), { from: 'garmin', activities: [], vo2: [], hrv: [] })
+})
+
+test('noční HRV zastaví přidávání jen při výrazném propadu', () => {
+  const at = (night, week, status = 'BALANCED') => hrvAdvice([{ date: '2026-12-24', night, week, status }], '2026-12-24')?.level
+  assert.equal(at(41, 52), 'easy')
+  assert.equal(at(42, 52), undefined)
+  assert.equal(at(60, 52), undefined)
+  assert.equal(at(38, 40, 'LOW'), 'easy')
+  assert.equal(at(undefined, 52), undefined)
+  assert.equal(hrvAdvice([{ date: '2026-12-23', night: 30, week: 52 }], '2026-12-24'), null)
+  assert.equal(hrvAdvice(undefined, '2026-12-24'), null)
 })

@@ -12,7 +12,7 @@ Tréninkový deník pro telefon na [treninkovaapka.cz](https://www.treninkovaapk
 - rekordy, grafy, týdenní cíle, historie, export a import Excelu
 - poznání stroje z fotky
 - příprava na překážkový závod (Spartan Sprint, Super, Beast) po týdnech až do dne závodu
-- tréninky z hodinek: ze souboru, z Apple Zdraví a Health Connect (appka v telefonu), z Garminu přes schránku
+- tréninky z hodinek: přímo z Garminu osobním klíčem, ze souboru, z Apple Zdraví a Health Connect (appka v telefonu)
 - účty: data se šifrují v telefonu, server zná jen otisk e-mailu
 - běží offline a jde přidat na plochu
 
@@ -52,6 +52,7 @@ Každý push do větve `main` se sám nasadí na web.
 
 | Cesta | Odkud | Kde funguje |
 | --- | --- | --- |
+| osobní klíč Garmin Connect | Garmin | web i appka |
 | soubor FIT, GPX, TCX (i v ZIP nebo GZ) | Garmin, Suunto, Polar, Coros, Amazfit, Huawei, Xiaomi, Strava | web i appka |
 | export Apple Zdraví (ZIP) a Samsung Health (CSV) | Apple Watch, Galaxy Watch | web i appka |
 | Apple Zdraví | vše, co do Zdraví zapisuje tréninky | appka pro iPhone |
@@ -65,9 +66,17 @@ Soubory se čtou v telefonu a nikam se neposílají. Stejný trénink z více ce
 
 Soubor pro Android je podepsaný zkušebním klíčem. Do obchodu je potřeba vlastní klíč, který do repozitáře nepatří.
 
+## Garmin přímo
+
+[Garmin Connect Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api) (od října 2026): člověk si v Garmin Connect vytvoří osobní klíč s platností až rok a vloží ho v appce. Appka se při otevření zeptá přes `app/api/garmin` na nové aktivity, zóny, VO2max a noční HRV. Klíč je v `settings.garminKey` (v účtu zašifrovaný), server ho jen předá Garminu a nic neukládá. Přístup na 24 hodin si drží zařízení, takže se klíč neposílá pokaždé.
+
+Garmin tohle rozhraní dovoluje jen pro osobní, nekomerční použití. Na veřejnou appku pro víc lidí je potřeba firemní přístup (Garmin Connect Developer Program).
+
+Pro zkoušení bez Garminu nastavíš adresu napodobeniny proměnnou `GARMIN_API`.
+
 ## Aktivity z Garminu přes schránku
 
-Garmin nemá otevřené API pro malé appky, proto je mezi tím pomocník, který aktivity přečte a vloží do schránky.
+Druhá cesta pro toho, kdo klíč nechce: pomocník aktivity přečte a vloží do schránky.
 Schránka je zašifrovaný soubor na serveru, klíč je 20místný kód. Appka si obsah vyzvedne při otevření. S účtem schránku hned smaže. Bez účtu ji nechá, aby stejný kód fungoval i jinde (ikona na ploše iPhonu má vlastní úložiště), a smaže ji až při odpojení Garminu.
 
 Na stránce `/app` je pro pomocníka funkce, kterou jde zavolat z konzole prohlížeče:

@@ -129,13 +129,12 @@ export default function Watches({ path }) {
       <Sheet open={!!brand} onClose={() => setBrand(null)} title={brand?.name || ''}>
         {brand && (
           <>
-            {brand.id === 'garmin' && !s.settings.box && <button className="btn wide" style={{ marginBottom: 18 }} onClick={() => go('garmin')}>Mám kód pro napojení</button>}
-            <h3 className="legend">Hned teď ze souboru</h3>
+            {brand.id === 'garmin' && !s.settings.garminKey && <button className="btn primary wide" style={{ marginBottom: 22 }} onClick={() => go('garmin')}>Napojit přímo, ať to chodí samo</button>}
+            <h3 className="legend">{brand.id === 'garmin' ? 'Nebo ze souboru' : 'Hned teď ze souboru'}</h3>
             <ol className="howto">{brand.steps.map((t) => <li key={t}>{t}</li>)}</ol>
             {brand.note && <p className="muted small" style={{ marginTop: 8 }}>{brand.note}</p>}
-            <button className="btn primary wide" style={{ marginTop: 16 }} onClick={() => input.current.click()}>Vybrat soubor</button>
-            <h3 className="legend" style={{ marginTop: 26 }}>Samo</h3>
-            <p className="muted">{autoText(brand)}</p>
+            <button className={`btn wide ${brand.id === 'garmin' ? '' : 'primary'}`} style={{ marginTop: 16 }} onClick={() => input.current.click()}>Vybrat soubor</button>
+            {!(brand.id === 'garmin' && !phone) && <><h3 className="legend" style={{ marginTop: 26 }}>Samo</h3><p className="muted">{autoText(brand)}</p></>}
           </>
         )}
       </Sheet>
@@ -146,14 +145,25 @@ export default function Watches({ path }) {
 // Nabídka na úvodní obrazovce, dokud tu žádné hodinky nejsou
 export function ConnectCard() {
   const s = useStore()
-  if (hasWatch(s) || s.dismissed.hodinky) return null
+  const { box, garminKey, health } = s.settings
   const phone = native()?.health?.name
+  const direct = (title, text, button, key) => (
+    <section className="connect">
+      <b>{title}</b>
+      <p>{text}</p>
+      {key && <button className="icon-btn" aria-label="Teď ne, skrýt" onClick={() => dismiss(key)}><Icon name="x" size={18} /></button>}
+      <div className="btn-row"><button className="btn" onClick={() => go('garmin')}>{button}</button></div>
+    </section>
+  )
+  if (garminKey && s.garmin?.bad) return direct('Garmin se odpojil', 'Osobní klíč přestal platit, nejspíš vypršel. Vytvoř si nový a vlož ho.', 'Vložit nový klíč')
+  if (box && !garminKey && !health && !s.dismissed.klic) return direct('Ať nové tréninky chodí samy', 'Garmin umí dát appce osobní klíč. Vytvoříš ho jednou za rok.', 'Napojit Garmin přímo', 'klic')
+  if (hasWatch(s) || s.dismissed.hodinky) return null
   return (
     <section className="connect">
       <b>Připojit hodinky</b>
       <p>Tréninky z nich se přidají sem a appka pozná, kdy máš ubrat.</p>
       <button className="icon-btn" aria-label="Nemám hodinky, skrýt" onClick={() => dismiss('hodinky')}><Icon name="x" size={18} /></button>
-      <div className="btn-row"><button className="btn" onClick={() => go(phone ? 'hodinky' : 'garmin')}>{phone || 'Garmin'}</button><button className="btn" onClick={() => go(phone ? 'garmin' : 'hodinky')}>{phone ? 'Garmin kódem' : 'Jiné'}</button></div>
+      <div className="btn-row"><button className="btn" onClick={() => go(phone ? 'hodinky' : 'garmin')}>{phone || 'Garmin'}</button><button className="btn" onClick={() => go(phone ? 'garmin' : 'hodinky')}>{phone ? 'Garmin' : 'Jiné'}</button></div>
     </section>
   )
 }
@@ -167,8 +177,8 @@ export function WatchesPanel() {
     <>
       <GarminPanel />
       <section className="block">
-        {!s.settings.box && <h2>Hodinky</h2>}
-        <ul className="list"><li><button className="row" onClick={() => go('hodinky')}><span className="badge-icon"><Icon name="timer" /></span><span className="grow"><b>{phone ? `Připojeno přes ${phone}` : s.settings.box ? 'Přidat další hodinky' : 'Připojit hodinky'}</b><small>{n ? `Z hodinek tu je ${count(n, 'aktivita', 'aktivity', 'aktivit')}` : phone ? 'Nové tréninky se přidají samy' : 'Apple, Garmin, Samsung, Huawei, Xiaomi, Suunto…'}</small></span><Icon name="right" size={18} /></button></li></ul>
+        {!s.settings.box && !s.settings.garminKey && <h2>Hodinky</h2>}
+        <ul className="list"><li><button className="row" onClick={() => go('hodinky')}><span className="badge-icon"><Icon name="timer" /></span><span className="grow"><b>{phone ? `Připojeno přes ${phone}` : s.settings.box || s.settings.garminKey ? 'Přidat další hodinky' : 'Připojit hodinky'}</b><small>{n ? `Z hodinek tu je ${count(n, 'aktivita', 'aktivity', 'aktivit')}` : phone ? 'Nové tréninky se přidají samy' : 'Apple, Garmin, Samsung, Huawei, Xiaomi, Suunto…'}</small></span><Icon name="right" size={18} /></button></li></ul>
       </section>
     </>
   )

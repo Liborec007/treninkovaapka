@@ -18,6 +18,7 @@ export default function Privacy() {
 
       <H>Data z hodinek</H>
       <p>Soubor s tréninky, který do appky nahraješ, se čte rovnou v telefonu a nikam se neposílá. V appce do telefonu si můžeš připojit Apple Zdraví nebo Health Connect. Appka si odtud vezme jen tréninky, tep při nich, vzdálenost, energii a VO2max, nic tam nezapisuje a nepoužívá je k reklamě ani je nikomu nepředává.</p>
+      <p style={{ marginTop: 10 }}>Když si napojíš Garmin osobním klíčem, který si vytvoříš v Garmin Connect, appka s ním čte tvoje aktivity, tepové zóny, VO2max a noční HRV. Klíč je uložený v appce, s účtem i v záloze, zašifrovaný. Dotaz jde přes náš server, protože Garmin prohlížeče nepouští přímo. Server klíč předá Garminu, odpověď vrátí appce a nic z toho si neuloží. Klíč umí data jen číst a zrušit ho můžeš v Garmin Connect i tady v profilu.</p>
       <p style={{ marginTop: 10 }}>Když si napojíš Garmin kódem, přijdou do appky aktivity, tepové zóny, VO2max a případně rada na daný den. Cestou leží v zašifrované schránce na serveru, klíč k ní je kód, který máš jen ty. Když máš účet, appka si je vyzvedne a schránku hned smaže. Bez účtu v ní zůstanou, aby šel stejný kód použít i v jiném prohlížeči nebo v ikoně na ploše. Smažou se, jakmile Garmin v profilu odpojíš.</p>
 
       <H>AI kouč</H>
