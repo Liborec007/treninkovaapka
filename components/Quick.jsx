@@ -218,7 +218,7 @@ export default function Quick() {
         </div>
       </div>
       {item ? <Log key={item.uid} s={s} a={a} item={item} ex={ex} onInfo={() => setInfo(item.ex)} /> : <Pick s={s} a={a} map={map} today={today} />}
-      {a.restEnd && <RestDock active={a} settings={s.settings} label={item ? `Pauza, pak ${doneCount(item) + 1}. série` : 'Pauza'} />}
+      {a.restEnd && <RestDock active={a} settings={s.settings} label={!item ? 'Pauza' : !item.free && item.sets.every((x) => x.done) ? 'Pauza, pak další cvik' : `Pauza, pak ${doneCount(item) + 1}. série`} />}
       <ExerciseInfo id={info} onClose={() => setInfo(null)} />
     </main>
   )

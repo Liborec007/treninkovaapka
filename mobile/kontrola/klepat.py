@@ -67,6 +67,7 @@ snap('domu')
 tap('^Profil$')
 tap('^Připojit hodinky')
 tap('^Připojit Health Connect')
+tap('^Get started$', 12, need=False)  # úvod Health Connect na telefonu, kde ještě neběžel
 find('^Allow all', 30)
 snap('povoleni')
 tap('^Allow all')

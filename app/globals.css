@@ -431,6 +431,7 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; line-he
 @media (min-width: 900px) {
   .app.with-nav { display: grid; grid-template-columns: 232px 1fr; }
   .nav { position: sticky; top: 0; inset: auto; height: 100dvh; grid-template-columns: 1fr; align-content: start; gap: 4px; padding: 26px 16px; border: 0; border-right: 1px solid var(--line); background: none; }
+  .nav.three { grid-template-columns: 1fr; }
   .nav .brand { display: flex; margin: 0 0 24px 6px; }
   .nav a.logo { display: inline-flex; gap: 10px; padding: 0; font-size: 18px; font-weight: 750; color: var(--t1); }
   .with-nav .screen > header .logo { display: none; }
