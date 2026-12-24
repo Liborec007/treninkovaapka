@@ -12,9 +12,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  nazivo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Úložiště na ostrém webu
+        run: |
+          mkdir -p vystup && (npm ci || (sleep 20 && npm ci)) > /dev/null
+          node tests/nazivo.mjs 2>&1 | tee vystup/nazivo.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: nazivo, path: vystup }
+
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env: { K: bash mobile/kontrola/krok.sh }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -22,26 +38,27 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - name: Balíčky
-        run: npm ci && npm ci --prefix mobile && mkdir -p vystup
+        run: |
+          $K "balíčky webu" npm ci || $K "balíčky webu podruhé" npm ci
+          $K "balíčky appky" npm ci --prefix mobile || $K "balíčky appky podruhé" npm ci --prefix mobile
+          chmod +x mobile/android/gradlew
       - name: Sestavit pro kontrolu
-        working-directory: mobile
         run: |
-          SELFTEST=1 node build.mjs && npx cap sync android
-          cd android && ./gradlew assembleDebug assembleDebugAndroidTest --console=plain > /tmp/gradle.txt 2>&1 || { grep -E "^e: |error:|FAILURE|What went wrong" -A 6 /tmp/gradle.txt | head -80 > ../../vystup/gradle.txt; tail -40 /tmp/gradle.txt; exit 1; }
-          cp app/build/outputs/apk/debug/app-debug.apk /tmp/kontrola.apk
-          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk /tmp/vloz.apk
+          $K "obrazovky pro kontrolu" bash -c 'cd mobile && SELFTEST=1 node build.mjs && npx cap sync android'
+          $K "gradle pro kontrolu" bash -c 'cd mobile/android && ./gradlew assembleDebug assembleDebugAndroidTest --console=plain'
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk /tmp/kontrola.apk
+          cp mobile/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk /tmp/vloz.apk
       - name: Sestavit pro telefon
-        working-directory: mobile
         run: |
-          node build.mjs && npx cap sync android
-          cd android && ./gradlew assembleRelease --console=plain > /tmp/gradle.txt 2>&1 || { grep -E "^e: |error:|FAILURE|What went wrong" -A 6 /tmp/gradle.txt | head -80 > ../../vystup/gradle.txt; tail -40 /tmp/gradle.txt; exit 1; }
-          cp app/build/outputs/apk/release/app-release.apk ../../vystup/TreninkovaAppka.apk
+          $K "obrazovky pro telefon" bash -c 'cd mobile && node build.mjs && npx cap sync android'
+          $K "gradle pro telefon" bash -c 'cd mobile/android && ./gradlew assembleRelease --console=plain'
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk vystup/TreninkovaAppka.apk
       - name: Spustit v emulátoru
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0 > /dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          bash mobile/kontrola/android.sh /tmp/kontrola.apk vystup /tmp/vloz.apk vystup/TreninkovaAppka.apk
+          $K "emulátor" bash mobile/kontrola/android.sh /tmp/kontrola.apk vystup /tmp/vloz.apk vystup/TreninkovaAppka.apk
       - name: Podpis a velikost
         if: always()
         run: |
@@ -54,25 +71,28 @@ jobs:
   iphone:
     runs-on: macos-latest
     timeout-minutes: 60
+    env: { K: bash mobile/kontrola/krok.sh }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - name: Balíčky
-        run: npm ci && npm ci --prefix mobile && mkdir -p vystup && xcodebuild -version | tee vystup/xcode.txt
-      - name: Sestavit pro simulátor
-        working-directory: mobile
         run: |
-          SELFTEST=1 node build.mjs && npx cap sync ios
-          cd ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES build > /tmp/xcodebuild.txt 2>&1 || { (grep -E "error:|warning: unable" /tmp/xcodebuild.txt | head -30; tail -60 /tmp/xcodebuild.txt) > ../../../vystup/xcodebuild.txt; exit 1; }
+          $K "balíčky webu" npm ci || $K "balíčky webu podruhé" npm ci
+          $K "balíčky appky" npm ci --prefix mobile || $K "balíčky appky podruhé" npm ci --prefix mobile
+          xcodebuild -version | tee vystup/xcode.txt
+      - name: Sestavit pro simulátor
+        run: |
+          $K "obrazovky pro kontrolu" bash -c 'cd mobile && SELFTEST=1 node build.mjs && npx cap sync ios'
+          $K "xcodebuild" bash -c "cd mobile/ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES build"
       - name: Spustit v simulátoru
-        run: bash mobile/kontrola/iphone.sh /tmp/dd/Build/Products/Debug-iphonesimulator/App.app vystup
+        run: $K "simulátor" bash mobile/kontrola/iphone.sh /tmp/dd/Build/Products/Debug-iphonesimulator/App.app vystup
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: iphone, path: vystup, if-no-files-found: ignore }
 
   vystup:
-    needs: [android, iphone]
+    needs: [nazivo, android, iphone]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -83,7 +103,7 @@ jobs:
         run: |
           git switch --orphan mobil-vystup
           cp -r /tmp/vystup/. .
-          printf 'commit %s\nandroid: %s\niphone: %s\n' "$GITHUB_SHA" "${{ needs.android.result }}" "${{ needs.iphone.result }}" > stav.txt
+          printf 'commit %s\nnazivo: %s\nandroid: %s\niphone: %s\n' "$GITHUB_SHA" "${{ needs.nazivo.result }}" "${{ needs.android.result }}" "${{ needs.iphone.result }}" > stav.txt
           git add -A
           git -c user.name=appky -c user.email=appky@users.noreply.github.com commit -qm "Výstup z ${GITHUB_SHA::7}"
           git push -f origin mobil-vystup
