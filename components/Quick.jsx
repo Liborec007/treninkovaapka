@@ -16,7 +16,8 @@ import { ExerciseInfo, PhotoFinder } from './exercises.jsx'
 export const giveText = (ex, r) => (r.kg > 0 && ex.t !== 'b' ? `${num(r.kg)} kg` : `${num(r.n)}${ex.t === 't' ? ' s' : ex.t === 'd' ? ' m' : '×'}${r.kg > 0 ? ` + ${num(r.kg)} kg` : ''}`)
 
 export function Give({ ex, r }) {
-  const dir = { up: 'up', variant: 'up', ease: 'down', down: 'down', back: 'down' }[r.dir]
+  if (r.dir === 'variant') return <span className="give up"><Icon name="arrowUp" size={18} />těžší</span>
+  const dir = { up: 'up', ease: 'down', down: 'down', back: 'down' }[r.dir]
   return <span className={`give ${dir || ''}`}>{dir && <Icon name={dir === 'up' ? 'arrowUp' : 'arrowDown'} size={18} />}{giveText(ex, r)}</span>
 }
 
@@ -115,13 +116,13 @@ function Pick({ s, a, map, today }) {
   )
 }
 
-function Log({ s, a, item, ex, onInfo }) {
+function Log({ s, a, item, ex, harder, onInfo }) {
   const done = item.sets.filter((x) => x.done)
   const open = item.sets.find((x) => !x.done)
   const base = done.at(-1) || open || item.hint
   const [kg, setKg] = useState(base.kg ?? null)
   const [n, setN] = useState(base.n ?? null)
-  const [extra, setExtra] = useState(item.sets.some((x) => x.kg > 0) || item.prev.some((x) => x.kg > 0))
+  const [extra, setExtra] = useState([...item.sets, ...item.prev, item.hint].some((x) => x.kg > 0))
   const weighted = ex.t === 'w' || ex.load
   const showKg = weighted || (ex.add && extra)
   const unit = ex.t === 't' ? 'sekundy' : ex.t === 'd' ? 'metry' : 'opakování'
@@ -155,6 +156,7 @@ function Log({ s, a, item, ex, onInfo }) {
         <Icon name={HINT_ICON[item.hint.dir] || 'info'} size={22} />
         <span>{tie(item.hint.text) || 'Tenhle cvik tu ještě nemáš. Napiš, co dáš, a příště už ti řeknu, kolik naložit.'}</span>
       </div>
+      {harder && !done.length && <button className="btn wide" style={{ marginTop: 10 }} onClick={() => pickExercise(harder)}>{harder.n}<Icon name="right" size={20} /></button>}
 
       {since ? (
         <div className="entry one"><div className="step" role="timer"><label>{n ? `cíl ${n} s` : 'sekundy'}</label><div><b className="ticking">{secs}</b></div></div></div>
@@ -217,7 +219,7 @@ export default function Quick() {
           <button className="btn s" onClick={finish}>Končím</button>
         </div>
       </div>
-      {item ? <Log key={item.uid} s={s} a={a} item={item} ex={ex} onInfo={() => setInfo(item.ex)} /> : <Pick s={s} a={a} map={map} today={today} />}
+      {item ? <Log key={item.uid} s={s} a={a} item={item} ex={ex} harder={map[item.hint.next]} onInfo={() => setInfo(item.ex)} /> : <Pick s={s} a={a} map={map} today={today} />}
       {a.restEnd && <RestDock active={a} settings={s.settings} label={!item ? 'Pauza' : !item.free && item.sets.every((x) => x.done) ? 'Pauza, pak další cvik' : `Pauza, pak ${doneCount(item) + 1}. série`} />}
       <ExerciseInfo id={info} onClose={() => setInfo(null)} />
     </main>
