@@ -102,7 +102,7 @@ export default function Progress({ path }) {
           {chosen && (
             <section className="block">
               <div className="block-h"><h2>{chosen.ex.n}</h2><button className="link" onClick={() => setInfo(chosen.ex.id)}>Detail</button></div>
-              <div className="chips scroll" style={{ margin: '0 -18px 14px', padding: '0 18px 4px' }}>
+              <div className="chips scroll" style={{ margin: '12px -18px 14px', padding: '0 18px 4px' }}>
                 {prs.slice(0, 12).map((r) => <button key={r.ex.id} className="chip" aria-pressed={r.ex.id === chosen.ex.id} onClick={() => location.replace(`#/pokrok/${r.ex.id}`)}>{r.ex.n}</button>)}
               </div>
               <ExerciseChart ex={chosen.ex} hist={hist} />

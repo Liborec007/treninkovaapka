@@ -207,7 +207,7 @@ export default function Workout() {
       d.restEnd = step.rest > 0 ? Date.now() + step.rest * 1000 : null
     })
     if (s.settings.vibrate) navigator.vibrate?.(30)
-    if (past.length && (set.kg > (soFar.kg || 0) || (set.kg === (soFar.kg || 0) && set.n > soFar.n && ex.t !== 'w'))) toast(`Nový rekord: ${setText(ex, set)}`, { kind: 'pr', icon: 'trophy' })
+    if (past.length && (set.kg > (soFar.kg || 0) || (set.kg === (soFar.kg || 0) && set.n > soFar.n && ex.t !== 'w'))) toast(`Nový rekord: ${setText(ex, set)}`, { kind: 'record', icon: 'trophy' })
   }
 
   const addExercise = (ex) => {

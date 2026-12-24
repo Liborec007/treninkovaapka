@@ -243,7 +243,7 @@ export default function Plan({ path, onCardio }) {
       <div className="days">{s.plan.days.map((d, k) => <button key={k} className={d.kind} aria-pressed={k === i} aria-label={`${DAYS_LONG[k]}: ${d.name}`} onClick={() => go(`plan/${k}`)}>{DAYS[k]}<i /></button>)}</div>
       <section className="block" style={{ marginTop: 24 }}>
         <div className="block-h"><h2 style={{ fontSize: 23 }}>{day.name}</h2><button className="link" onClick={() => go(`plan/upravit/${i}`)}>Upravit</button></div>
-        {day.kind === 'rest' && <p className="muted">{DAYS_LONG[i][0].toUpperCase() + DAYS_LONG[i].slice(1)} je volná. Klepni na Upravit, když sem chceš dát trénink.</p>}
+        {day.kind === 'rest' && <p className="muted">Tenhle den je bez tréninku. Klepni na Upravit, když sem chceš něco dát.</p>}
         {day.kind === 'cardio' && (
           <>
             <p className="muted">{CARDIO[day.cardio.type].name}, {day.cardio.min} min</p>

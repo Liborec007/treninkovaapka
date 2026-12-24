@@ -8,7 +8,7 @@ const ICONS = {
   plan: 'M5 5.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1zM4 10.5h16M8 3v4.5M16 3v4.5',
   bars: 'M4.5 20.5v-5M9.5 20.5v-8.5M14.5 20.5V8M19.5 20.5v-17',
   user: 'M12 12.5a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4zM4 21c.4-3.7 3.7-5.7 8-5.7s7.6 2 8 5.7',
-  dumbbell: 'M7.5 12h9M7.5 6.5v11M4 9v6M16.5 6.5v11M20 9v6',
+  dumbbell: 'M9.2 12h5.6M6.6 5.6h2.6v12.8H6.6zM14.8 5.6h2.6v12.8h-2.6zM3.6 8.8h3v6.4h-3zM17.4 8.8h3v6.4h-3z',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M4.5 12.8l5 5L19.5 7', x: 'M6 6l12 12M18 6L6 18',
   left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', up: 'M5 15l7-7 7 7',
   more: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
@@ -213,7 +213,7 @@ export function Stepper({ label, value, step, onChange, min = 0, max = 999, deci
       <label htmlFor={id}>{label}</label>
       <div>
         <button type="button" onClick={() => move(-1)} aria-label={`Ubrat: ${label}`}><Icon name="minus" /></button>
-        <NumInput id={id} className="" value={v} min={min} max={max} decimals={decimals} onChange={(x) => onChange(x ?? 0)} />
+        <NumInput id={id} className={['l4', 'l5'][num(v).length - 4] || (num(v).length > 5 ? 'l5' : '')} value={v} min={min} max={max} decimals={decimals} onChange={(x) => onChange(x ?? 0)} />
         <button type="button" onClick={() => move(1)} aria-label={`Přidat: ${label}`}><Icon name="plus" /></button>
       </div>
     </div>
