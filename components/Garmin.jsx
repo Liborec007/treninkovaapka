@@ -34,7 +34,7 @@ export default function Garmin({ path }) {
     const r = takeDelivery(d, { plan: plan && !!d.race, box: box.code })
     emptyBox(box.code)
     toast(r.added || r.paired ? `Přidáno: ${count(r.added + r.paired, 'aktivita', 'aktivity', 'aktivit')}` : 'Garmin je napojený', { icon: 'check', ms: 5000 })
-    go(plan && d.race ? 'plan' : 'pokrok')
+    go(s.settings.simple ? '' : plan && d.race ? 'plan' : 'pokrok')
   }
 
   return (

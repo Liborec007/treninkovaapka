@@ -21,7 +21,7 @@ export function Body({ st, advice }) {
     st.level === 'high' ? ['bad', 'Dnes uber', `${upper(st.why)}. Appka ti proto u vah řekne míň.`]
       : st.level === 'raised' ? ['up', 'Dnes nepřidávej', `${upper(st.why)}. Zůstaň na váhách z minula.`]
         : st.legs ? ['up', 'Nohy dnes šetři', `${upper(st.legs.when)} dostaly zabrat: ${st.legs.name}, ${num(st.legs.min)} min.`]
-          : st.pct !== null ? ['ok', 'Tělo je připravené', st.pct < -30 ? 'Poslední týden byl lehčí než obvykle, můžeš přidat.' : 'Zátěž je podobná jako obvykle, můžeš přidávat.']
+          : st.pct !== null ? ['ok', 'Zátěž máš v normě', st.pct < -30 ? 'Poslední týden byl lehčí než obvykle, můžeš přidat.' : 'Podobná jako obvykle, můžeš přidávat.']
             : ['', null, null]
   return (
     <section className={`body-state ${tone}`}>
