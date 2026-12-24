@@ -12,6 +12,7 @@ test('kód se dá opsat i s překlepy O/0 a I/1', () => {
   assert.equal(parseCode(`Tady je kód: ${formatCode(c)}, vlož ho do appky.`), c)
   assert.equal(parseCode(`https://www.treninkovaapka.cz/app#/garmin/${c}\n`), c)
   assert.equal(parseCode('Zítra ve tři u nádraží, vezmi i boty'), null)
+  assert.equal(parseCode('www.treninkovaapka.cz/a'), null) // rozepsaný odkaz má taky 20 písmen
   assert.equal(parseCode('ABCD'), null)
   assert.equal(parseCode('U'.repeat(20)), null)
   assert.notEqual(newCode(), newCode())

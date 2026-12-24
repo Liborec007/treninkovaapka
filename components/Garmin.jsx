@@ -5,6 +5,7 @@ import { formatCode, parseCode } from '@/lib/crypto.js'
 import { mergeActivities, mergeVo2, toSession } from '@/lib/garmin.js'
 import { count, num } from '@/lib/format.js'
 import { fmtDateYear } from '@/lib/dates.js'
+import { native } from '@/lib/native.js'
 import { saveSettings, takeDelivery, useStore } from '@/lib/store.js'
 import { ask, go, Icon, toast, Toggle } from './ui.jsx'
 import { useInstall } from './Install.jsx'
@@ -38,6 +39,8 @@ export default function Garmin({ path }) {
   // iPhone dává ikoně na ploše vlastní úložiště, z Safari se do ní bez účtu nic nedostane
   const elsewhere = !!path[0] && env?.ios && !env.installed && !s.sync
 
+  // Prohlížeč uvnitř androidí appky ke zkopírovanému textu nesmí, tam zbývá políčko
+  const canPaste = !!navigator.clipboard?.readText && !(native() && env?.android)
   const paste = async () => {
     const hold = 'Podrž prst v políčku pro kód a vyber Vložit.'
     try {
@@ -69,10 +72,11 @@ export default function Garmin({ path }) {
       {box?.error && !already && <p className="note bad" role="alert">{ERRORS[box.error]}</p>}
       {(!box || box.error === 'code') && (
         <>
-          <p style={{ fontSize: 17, margin: '4px 0 16px' }}>Zkopíruj kód pro napojení a klepni na tlačítko. Víc není potřeba.</p>
-          {navigator.clipboard?.readText && <button className="btn primary wide" onClick={paste}>Vložit zkopírovaný kód</button>}
+          <p style={{ fontSize: 17, margin: '4px 0 16px' }}>{canPaste ? 'Zkopíruj kód pro napojení a klepni na tlačítko. Víc není potřeba.' : 'Zkopíruj kód pro napojení, podrž prst v políčku a vyber Vložit.'}</p>
+          {canPaste && <button className="btn primary wide" onClick={paste}>Vložit zkopírovaný kód</button>}
+          {canPaste && (env?.ios || env?.android) && <p className="muted small" style={{ marginTop: 8, textAlign: 'center' }}>Telefon se ještě zeptá, klepni na {env.ios ? 'Vložit' : 'Povolit'}.</p>}
           <form style={{ marginTop: 22 }} onSubmit={(e) => { e.preventDefault(); load(code) }}>
-            <label className="field"><span>Nebo ho sem napiš</span><input ref={field} className="input" value={code} onChange={(e) => { setCode(e.target.value); if (parseCode(e.target.value)) load(e.target.value) }} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} /></label>
+            <label className="field"><span>{canPaste ? 'Nebo ho sem napiš' : 'Kód pro napojení'}</span><input ref={field} className="input" value={code} onChange={(e) => { setCode(e.target.value); if (parseCode(e.target.value)) load(e.target.value) }} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} /></label>
             {code.trim() && <button className="btn wide" style={{ marginTop: 14 }}>Pokračovat</button>}
           </form>
           <button className="link" style={{ marginTop: 26, display: 'block' }} onClick={() => go('hodinky/garmin')}>Nemám kód, nahraju tréninky ze souboru</button>
