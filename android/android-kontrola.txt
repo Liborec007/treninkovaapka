@@ -1,0 +1,20 @@
+nativni: android
+sifrovani: 1240 ms
+server: odpovídá
+server_zapis_projde_pres_cors: odpovídá
+soubory: ok
+upozorneni: granted
+pisma: ok
+obrazovka: Pojď trénovat
+krok bez_uctu: ok
+krok posilovna: ok
+krok cvik: ok
+krok zapsat: ok
+krok dalsi_serie: ok
+pauza: naplánováno 1, Na řadě je Bench press
+zdravi pripojeni: ok
+zdravi data: {"activities":[{"id":"f1797948000","src":"hodinky","t":"running","n":"","s":"2026-12-22 14:00:00","d":1800,"m":5000,"hr":151,"max":152},{"id":"f1798034400","src":"hodinky","t":"strengthTraining","n":"","s":"2026-12-23 14:00:00","d":3000,"hr":110,"max":112}],"vo2":[]}
+zdravi vzdalenost a tep: ok
+zdravi v appce: {"added":2,"paired":0}
+upozorneni_za_20s: ok
+konec

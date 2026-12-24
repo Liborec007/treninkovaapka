@@ -1,0 +1,7 @@
+balíčky webu: ok, 9 s
+balíčky appky: ok, 1 s
+obrazovky pro kontrolu: ok, 1 s
+gradle pro kontrolu: ok, 155 s
+obrazovky pro telefon: ok, 0 s
+gradle pro telefon: ok, 75 s
+emulátor: ok, 276 s
