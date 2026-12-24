@@ -1,0 +1,13 @@
+{
+  "appId": "cz.treninkovaapka.app",
+  "appName": "TréninkováAppka",
+  "webDir": "www",
+  "backgroundColor": "#0a0a0f",
+  "zoomEnabled": false,
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never", "scheme": "TreninkovaAppka" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover", "style": "DARK" },
+    "LocalNotifications": { "smallIcon": "ic_stat_pauza", "iconColor": "#00E5A0", "presentationOptions": [] }
+  }
+}

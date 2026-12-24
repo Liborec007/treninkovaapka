@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react'
 import { clock } from '@/lib/dates.js'
 import { exerciseMap, fallbackExercise } from '@/lib/exercises.js'
 import { native } from '@/lib/native.js'
-import { useStore } from '@/lib/store.js'
+import { saveSettings, useStore } from '@/lib/store.js'
 import { startSync } from '@/lib/sync.js'
 import { checkBox, sendToBox } from '@/lib/box.js'
 import { count } from '@/lib/format.js'
-import { go, Hosts, Icon, Logo, Mark, toast, useHash, useNow } from './ui.jsx'
+import { ask, go, Hosts, Icon, Logo, Mark, toast, useHash, useNow } from './ui.jsx'
 import { CardioSheet } from './cardio.jsx'
 import { StartSheet } from './Start.jsx'
 import AccountScreen from './Account.jsx'
@@ -26,6 +26,8 @@ function Running({ active }) {
   const now = useNow(1000)
   return <a className="running" href="#/trenink"><Icon name="timer" />Trénink běží<span className="num">{clock((now - active.start) / 1000)}</span><Icon name="right" size={18} /></a>
 }
+
+let askedForAlarm = false
 
 function useTheme(mode) {
   useEffect(() => {
@@ -77,7 +79,14 @@ function Shell() {
   useEffect(() => {
     if (!native()) return
     const it = s.active?.items[s.active.focus]
-    native().restAlarm(s.settings.alarm ? restEnd : null, it ? `Na řadě je ${(exerciseMap(s.custom)[it.ex] || fallbackExercise(it.ex)).n}` : '')
+    const body = it ? `Na řadě je ${(exerciseMap(s.custom)[it.ex] || fallbackExercise(it.ex)).n}` : ''
+    native().restAlarm(s.settings.alarm ? restEnd : null, body).then(async (state) => {
+      if (state === 'no') return saveSettings({ alarm: false })
+      if (state !== 'exact' || askedForAlarm) return
+      askedForAlarm = true
+      const yes = await ask({ title: 'Ohlásit konec pauzy?', text: 'I když bude telefon v kapse. Android k tomu potřebuje povolit Budíky a připomenutí, otevřu ti to nastavení.', yes: 'Otevřít nastavení', no: 'Teď ne' })
+      if (!yes || !(await native().allowAlarm())) saveSettings({ alarm: false })
+    })
   }, [restEnd, s.settings.alarm])
 
   if (!s.onboarded) return <><Onboarding /><Hosts /></>
