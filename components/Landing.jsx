@@ -5,14 +5,14 @@ import { Logo } from './ui.jsx'
 import styles from './landing.module.css'
 
 const SCREENS = [
-  ['domu', 'Co je dnes na řadě', 'Otevřeš a vidíš trénink podle plánu, celý týden a co ti dnes přidat.'],
-  ['trenink', 'Zápis jednou rukou', 'Váha a opakování jsou předvyplněné podle minula. Po sérii se rozběhne pauza a ohlásí se sama.'],
-  ['pokrok', 'Jestli to někam vede', 'Rekordy, objem po týdnech, kilometry a historie každého cviku.'],
+  ['domu', 'Jsem v posilovně', 'Jedno velké tlačítko. Pod ním vidíš, jestli tělo stíhá, a kolik u kterého cviku dát.'],
+  ['trenink', 'Cvik, kila, opakování', 'Stačí napsat „benč 60x8“. Další série je jedno klepnutí a pauza se odpočítá sama.'],
+  ['pokrok', 'Jestli to někam vede', 'Vývoj každého cviku, rekordy a celá historie.'],
 ]
 const FACTS = [
   ['Nemusíš mít signál', 'Zapisuje i ve sklepě bez internetu. Zálohu dožene, až se připojí.'],
   [`${EXERCISES.length} cviků s radou k technice`, 'Posilovna, doma i venkovní hřiště. Vlastní cvik si přidáš.'],
-  ['Běh patří ke stejnému plánu', 'Běh, chůze, kolo i plavání s tepem a převýšením vedle posilovny.'],
+  ['Hlídá únavu i stagnaci', 'Když hodinky ukážou přetížení, řekne ti míň. Když stojíš na místě, poradí, co změnit.'],
   ['Poradí AI kouč', 'Sestaví plán podle dnů a času, co máš, a zhodnotí poslední týdny.'],
   ['Nevíš, co je to za stroj?', 'Vyfoť ho. Appka navrhne cvik a rovnou ho přidá do tréninku.'],
   ['Tvoje čísla zůstanou tvoje', 'Záloha se šifruje už v telefonu. Na serveru ji nepřečteme ani my. Kdykoli si všechno stáhneš do Excelu.'],
