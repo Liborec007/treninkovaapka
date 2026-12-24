@@ -15,6 +15,7 @@ export default function Onboarding() {
   const [mode, setMode] = useState(null)
   const [ai, setAi] = useState(false)
   const aiDone = useAiResult()
+  // Kdo přišel přes odkaz na Garmin, dostane plán s ním, výběr plánu se přeskočí
   const finish = (to = '') => { finishOnboarding(); go(to) }
   const top = (
     <header style={{ marginBottom: 26 }}>
@@ -61,7 +62,7 @@ export default function Onboarding() {
         <div className="chips" style={{ marginTop: 20 }}>{GOALS.map(([k, v]) => <button key={k} className="chip" aria-pressed={s.profile.goal === k} onClick={() => saveProfile({ goal: k })}>{v}</button>)}</div>
         <div className="field" style={{ marginTop: 26 }}><span>Zkušenosti s cvičením</span><Seg label="Zkušenosti" value={s.profile.level} options={LEVELS} onChange={(level) => saveProfile({ level })} /></div>
         <label className="field" style={{ marginTop: 26 }}><span>Jméno <small>nepovinné</small></span><input className="input" defaultValue={s.profile.name} maxLength={40} autoComplete="given-name" onBlur={(e) => saveProfile({ name: e.target.value.trim() })} /></label>
-        <button className="btn primary wide" style={{ marginTop: 28 }} onClick={() => setStep(3)}>Pokračovat</button>
+        <button className="btn primary wide" style={{ marginTop: 28 }} onClick={() => (sessionStorage.getItem('garmin') ? finish() : setStep(3))}>Pokračovat</button>
       </main>
     )
   }
