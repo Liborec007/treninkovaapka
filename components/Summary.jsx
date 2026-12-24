@@ -1,18 +1,18 @@
 'use client'
 import { fromWatch } from '@/lib/garmin.js'
 import { useMemo, useState } from 'react'
-import { ENVS, exerciseMap, fallbackExercise } from '@/lib/exercises.js'
-import { exerciseHistory, newRecords, sessionSets, sessionVolume, suggest } from '@/lib/engine.js'
+import { ENVS, exerciseMap, fallbackExercise, targetOf } from '@/lib/exercises.js'
+import { exerciseHistory, forNext, newRecords, sessionSets, sessionVolume, suggest } from '@/lib/engine.js'
 import { CARDIO } from '@/lib/cardio.js'
 import { COACH_ERRORS, requestReview } from '@/lib/coach.js'
 import { addDays, dayKey, fmtDateLong, fmtMinutes } from '@/lib/dates.js'
 import { planAt } from '@/lib/race.js'
-import { num, setText, tons, unitOf } from '@/lib/format.js'
+import { num, plural, setText, tons, unitOf } from '@/lib/format.js'
 import { deleteSession, saveCoach, saveSession, useStore } from '@/lib/store.js'
 import { ask, go, Icon, NumInput, Ramp, Sheet, toast } from './ui.jsx'
 import { cardioDetail, CardioSheet } from './cardio.jsx'
 
-const FEEL = ['Lehký', 'Příjemný', 'Těžký', 'Velmi těžký', 'Na maximum']
+const FEEL = ['Lehký', 'Příjemný', 'Těžký', 'Velmi těžký', 'Naplno']
 
 export function CoachReview({ compact }) {
   const s = useStore()
@@ -68,12 +68,13 @@ function EditSession({ session, map, onClose }) {
       <label className="field"><span>Délka</span><span className="input-unit"><NumInput value={Math.round(d.dur / 60)} max={600} decimals={false} onChange={(v) => up((x) => { x.dur = (v || 0) * 60 })} /><i>min</i></span></label>
       {d.items.map((it, i) => {
         const ex = map[it.ex] || fallbackExercise(it.ex)
+        const kg = ex.t === 'w' || ex.load || ex.add || it.sets.some((x) => x.kg > 0)
         return (
           <div key={i} style={{ marginTop: 22 }}>
             <b>{ex.n}</b>
             {it.sets.map((x, j) => (
-              <div key={j} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 44px', gap: 8, marginTop: 8 }}>
-                <span className="input-unit"><NumInput value={x.kg} max={500} aria-label={`Váha, série ${j + 1}`} onChange={(v) => up((y) => { y.items[i].sets[j].kg = v ?? 0 })} /><i>kg</i></span>
+              <div key={j} style={{ display: 'grid', gridTemplateColumns: kg ? '1fr 1fr 44px' : '1fr 44px', gap: 8, marginTop: 8 }}>
+                {kg && <span className="input-unit"><NumInput value={x.kg} max={500} aria-label={`Váha, série ${j + 1}`} onChange={(v) => up((y) => { y.items[i].sets[j].kg = v ?? 0 })} /><i>kg</i></span>}
                 <span className="input-unit"><NumInput value={x.n} max={999} decimals={false} aria-label={`${unitOf(ex)}, série ${j + 1}`} onChange={(v) => up((y) => { y.items[i].sets[j].n = v ?? 0 })} /><i>{unitOf(ex)}</i></span>
                 <button className="icon-btn" aria-label={`Smazat sérii ${j + 1}`} onClick={() => up((y) => { y.items[i].sets.splice(j, 1) })}><Icon name="trash" /></button>
               </div>
@@ -103,7 +104,7 @@ export default function Summary({ id, fresh }) {
   const targets = Object.fromEntries((planAt(s.plan, addDays(dayKey(), 7))?.days || []).flatMap((d) => d.items || []).map((it) => [it.ex, it]))
   const next = strength && fresh ? x.items.map((it) => {
     const ex = map[it.ex] || fallbackExercise(it.ex)
-    const t = targets[it.ex] || { lo: it.lo || 8, hi: it.hi || 12, sets: it.sets.length }
+    const t = targets[it.ex] || { lo: it.lo || 8, hi: it.hi || 12, sets: targetOf(ex)[0] }
     return { ex, r: suggest(ex, t, exerciseHistory(s.sessions, it.ex), { map }) }
   }) : []
   const remove = async () => {
@@ -128,8 +129,8 @@ export default function Summary({ id, fresh }) {
         {strength ? (
           <div className="stats">
             <div className="stat"><b>{x.dur ? fmtMinutes(x.dur / 60) : '–'}</b><span>čas</span></div>
-            {x.items.length > 0 && <div className="stat"><b>{sessionSets(x)}</b><span>sérií</span></div>}
-            {x.items.length > 0 && <div className="stat"><b>{vol ? tons(vol) : '–'}</b><span>objem</span></div>}
+            {x.items.length > 0 && <div className="stat"><b>{sessionSets(x)}</b><span>{plural(sessionSets(x), 'série', 'série', 'sérií')}</span></div>}
+            {vol > 0 && <div className="stat"><b>{tons(vol)}</b><span>objem</span></div>}
             {x.hr > 0 && <div className="stat"><b>{x.hr}</b><span>průměrný tep</span></div>}
             {x.hrMax > 0 && !x.items.length && <div className="stat"><b>{x.hrMax}</b><span>nejvyšší tep</span></div>}
           </div>
@@ -152,7 +153,7 @@ export default function Summary({ id, fresh }) {
           <ul className="list">
             {next.map(({ ex, r }) => (
               <li key={ex.id} className="row">
-                <span className="grow"><b>{ex.n}</b><small>{r.text}</small></span>
+                <span className="grow"><b>{ex.n}</b><small>{forNext(r.text)}</small></span>
                 {r.dir === 'up' && <span className="tag up"><Icon name="arrowUp" size={15} />{r.kg > 0 ? `${num(r.kg)} kg` : num(r.n)}</span>}
                 {r.dir === 'down' && <span className="tag"><Icon name="arrowDown" size={15} />{num(r.kg)} kg</span>}
               </li>

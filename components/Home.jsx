@@ -21,16 +21,19 @@ function Today({ s, map, today, onCardio, onStart }) {
   const done = liveSessions(s.sessions).filter((x) => x.date === today)
   const planned = day && day.kind !== 'rest'
   const finished = planned && done.some((x) => (day.kind === 'cardio' ? x.kind === 'cardio' : x.kind === 'strength'))
+  // Dnešní trénink z plánu odcvičený už dřív
+  const early = planned && liveSessions(s.sessions).find((x) => x.forDate === today && x.date < today)
   const when = fmtDateLong(today)
 
-  if (done.length && (finished || !planned)) {
-    const x = done.at(-1)
+  if (early || (done.length && (finished || !planned))) {
+    const x = finished || !planned ? done.at(-1) : early
     return (
       <section className="today">
         <div className="top">
           <div>
             <p className="when">{when}</p>
             <h2>{x.name}: hotovo</h2>
+            {x === early && <p className="muted">Máš splněno předem, {fmtDateLong(x.date)}.</p>}
             <p className="muted">{x.kind === 'cardio' ? cardioDetail(x.cardio) : [x.dur ? fmtMinutes(x.dur / 60) : null, sessionVolume(x, map) ? tons(sessionVolume(x, map)) : null, x.hr ? `tep ${x.hr}` : null].filter(Boolean).join(', ')}</p>
           </div>
           <Ramp total={5} done={5} />
@@ -68,7 +71,7 @@ function Today({ s, map, today, onCardio, onStart }) {
         <h2>{day.name}</h2>
         <p className="muted">asi {day.cardio.min} min. {day.cardio.note}</p>
         <Zones text={day.cardio.note} />
-        <button className="btn primary wide" onClick={() => onCardio({ ...day.cardio, name: day.name, plan: day.cardio.note })}>Zapsat po doběhnutí</button>
+        <button className="btn primary wide" onClick={() => onCardio({ ...day.cardio, name: day.name, plan: day.cardio.note, forDate: today })}>Zapsat po doběhnutí</button>
       </section>
     )
   }
@@ -84,7 +87,7 @@ function Today({ s, map, today, onCardio, onStart }) {
         <Ramp total={Math.min(8, Math.max(3, day.items.length))} done={8} />
       </div>
       {ups.length > 0 && <ul>{ups.map(({ ex, r }) => <li key={ex.id}><Icon name="arrowUp" size={19} /><span>{ex.n}: dnes {num(r.kg)} kg</span></li>)}</ul>}
-      <button className="btn primary wide" onClick={() => begin(day, i, s.active)}>Začít trénink</button>
+      <button className="btn primary wide" onClick={() => begin(day, i, s.active, today)}>Začít trénink</button>
     </section>
   )
 }

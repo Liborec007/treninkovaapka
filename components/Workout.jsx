@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { exerciseMap, fallbackExercise } from '@/lib/exercises.js'
+import { exerciseMap, fallbackExercise, targetOf } from '@/lib/exercises.js'
 import { bestSet, exerciseHistory } from '@/lib/engine.js'
 import { clock, countdown } from '@/lib/dates.js'
 import { count, num, setText, targetText } from '@/lib/format.js'
@@ -12,7 +12,6 @@ import { ExerciseInfo, ExercisePicker, PhotoFinder } from './exercises.jsx'
 
 const doneCount = (it) => it.sets.filter((x) => x.done).length
 const isDone = (it) => it.sets.every((x) => x.done)
-export const DEFAULT_TARGET = { w: [3, 8, 12], b: [3, 8, 15], t: [3, 30, 60], d: [3, 20, 40] }
 
 // Cviky ve stejné superserii, které jdou hned po sobě
 function groupOf(items, i) {
@@ -104,7 +103,7 @@ function RestDock({ active, settings, label }) {
   )
 }
 
-function FocusCard({ item, index, ex, map, onMenu, onDone, onSwap }) {
+function FocusCard({ item, index, ex, map, settings, onMenu, onDone, onSwap }) {
   const firstOpen = item.sets.findIndex((x) => !x.done)
   const [picked, setPicked] = useState(null)
   useEffect(() => setPicked(null), [firstOpen, item.uid])
@@ -115,6 +114,14 @@ function FocusCard({ item, index, ex, map, onMenu, onDone, onSwap }) {
   const showKg = ex.t === 'w' || ex.load || ex.add || item.sets.some((x) => x.kg > 0) || item.prev.some((x) => x.kg > 0)
   const unit = ex.t === 't' ? 'sekundy' : ex.t === 'd' ? 'metry' : 'opakování'
   const next = item.hint.next && map[item.hint.next]
+
+  // Stopky u cviků na čas: naměřený čas se rovnou zapíše
+  const [since, setSince] = useState(null)
+  const now = useNow(200, !!since)
+  const secs = since ? Math.max(0, Math.floor((now - since) / 1000)) : 0
+  const target = Number(set.n) || 0
+  useEffect(() => setSince(null), [j, item.uid])
+  useEffect(() => { if (since && target && secs === target) { if (settings.sound) beep(); if (settings.vibrate) buzz('end') } }, [secs])
 
   return (
     <section className="xcard" id="aktualni">
@@ -137,15 +144,26 @@ function FocusCard({ item, index, ex, map, onMenu, onDone, onSwap }) {
           </button>
         ))}
       </div>
+      {since ? (
+        <div className="entry one"><div className="step" role="timer"><label>{target ? `cíl ${target} s` : 'sekundy'}</label><div><b className="ticking">{secs}</b></div></div></div>
+      ) : (
       <div className={`entry ${showKg ? '' : 'one'}`}>
         {showKg && <Stepper label={ex.t === 'b' ? 'závaží (kg)' : 'kg'} value={set.kg} step={kgStep} max={500} onChange={(v) => edit('kg', v)} />}
         <Stepper label={unit} value={set.n} step={ex.t === 't' || ex.t === 'd' ? 5 : 1} max={999} decimals={false} onChange={(v) => edit('n', v)} />
       </div>
+      )}
       {set.done ? (
         <div className="btn-row">
           <button className="btn" onClick={() => { patchActive((a) => { a.items[index].sets[j].done = false; delete a.items[index].sets[j].doneAt }); setPicked(null) }}>Vrátit sérii</button>
-          <button className="btn" onClick={() => setPicked(null)}>{firstOpen === -1 ? 'Hotovo' : 'Uložit změnu'}</button>
+          <button className="btn" disabled={!set.n} onClick={() => setPicked(null)}>{firstOpen === -1 ? 'Hotovo' : 'Uložit změnu'}</button>
         </div>
+      ) : since ? (
+        <button className="btn primary wide" onClick={() => { setSince(null); onDone(j, { n: Math.max(1, secs) }) }}><Icon name="check" />Stop a zapsat</button>
+      ) : ex.t === 't' ? (
+        <>
+          <button className="btn primary wide" onClick={() => { unlockAudio(); setSince(Date.now()) }}><Icon name="timer" />Spustit čas</button>
+          <button className="btn wide" style={{ marginTop: 8 }} disabled={!set.n} onClick={() => onDone(j)}>Série {j + 1} hotová</button>
+        </>
       ) : (
         <button className="btn primary wide" disabled={!set.n} onClick={() => onDone(j)}><Icon name="check" />Série {j + 1} hotová</button>
       )}
@@ -193,18 +211,17 @@ export default function Workout() {
   const all = total > 0 && done === total
   const elapsed = (now - a.start) / 1000
 
-  const complete = (i, j) => {
+  const complete = (i, j, measured) => {
     unlockAudio()
     const it = a.items[i]
     const ex = exOf(it.ex)
-    const set = { ...it.sets[j] }
+    const set = { ...it.sets[j], ...measured }
     const past = exerciseHistory(s.sessions, it.ex)
     const soFar = bestSet([...past.map((h) => h.best), ...it.sets.filter((x) => x.done)])
     patchActive((d) => {
-      const x = d.items[i].sets[j]
-      x.done = true
-      x.doneAt = Date.now()
-      for (const y of d.items[i].sets.slice(j + 1)) if (!y.done) y.kg = x.kg
+      const x = Object.assign(d.items[i].sets[j], measured, { done: true, doneAt: Date.now() })
+      // Další série začíná na tom, co šlo teď. U stopek zůstává původní cíl.
+      for (const y of d.items[i].sets.slice(j + 1)) if (!y.done) { y.kg = x.kg; if (!measured) y.n = x.n }
       const step = nextStep(d.items, i, s.settings.rest)
       d.focus = step.focus
       d.restTotal = step.rest
@@ -216,16 +233,28 @@ export default function Workout() {
 
   const addExercise = (ex) => {
     const inPlan = planAt(s.plan)?.days.flatMap((d) => d.items || []).find((it) => it.ex === ex.id)
-    const [sets, lo, hi] = DEFAULT_TARGET[ex.t]
+    const [sets, lo, hi] = targetOf(ex)
     const item = buildItem(inPlan ? { ...inPlan, ss: null } : { ex: ex.id, sets, lo, hi, kg: ex.kg || 0 })
     patchActive((d) => { d.items.push(item); d.focus = d.items.length - 1 })
   }
   const swapExercise = (i, ex) => {
     const old = a.items[i]
     const same = exOf(old.ex).t === ex.t
-    const [sets, lo, hi] = DEFAULT_TARGET[ex.t]
-    const item = buildItem({ ex: ex.id, sets: old.sets.length || sets, lo: same ? old.lo : lo, hi: same ? old.hi : hi, rest: old.rest, ss: old.ss, kg: ex.kg || 0 })
-    patchActive((d) => { d.items[i] = item; d.focus = i })
+    const [sets, lo, hi] = targetOf(ex)
+    const kept = doneCount(old)
+    const item = buildItem({ ex: ex.id, sets: kept ? Math.max(1, old.sets.length - kept) : old.sets.length || sets, lo: same ? old.lo : lo, hi: same ? old.hi : hi, rest: old.rest, ss: old.ss, kg: ex.kg || 0 })
+    patchActive((d) => {
+      if (!kept) { d.items[i] = item; d.focus = i; return }
+      // Odškrtnuté série původního cviku v tréninku zůstanou, nový cvik jde za něj
+      d.items[i].sets = d.items[i].sets.filter((x) => x.done)
+      d.items.splice(i + 1, 0, item)
+      d.focus = i + 1
+    })
+  }
+  const removeExercise = async (i) => {
+    const n = doneCount(a.items[i])
+    if (n && !(await ask({ title: `Odebrat ${exOf(a.items[i].ex).n}?`, text: n === 1 ? 'Odškrtnutá série se neuloží.' : 'Odškrtnuté série se neuloží.', yes: 'Odebrat', danger: true }))) return
+    patchActive((d) => { d.items.splice(i, 1); d.focus = Math.max(0, Math.min(d.focus - (i < d.focus ? 1 : 0), d.items.length - 1)) })
   }
   const finish = async () => {
     if (!done) {
@@ -279,7 +308,7 @@ export default function Workout() {
         return (
           <div key={it.uid} className={ss}>
             {i === a.focus ? (
-              <FocusCard item={it} index={i} ex={ex} map={map} onMenu={() => setMenu(i)} onDone={(j) => complete(i, j)} onSwap={(next) => swapExercise(i, next)} />
+              <FocusCard item={it} index={i} ex={ex} map={map} settings={s.settings} onMenu={() => setMenu(i)} onDone={(j, measured) => complete(i, j, measured)} onSwap={(next) => swapExercise(i, next)} />
             ) : (
               <button className={`xrow ${isDone(it) ? 'done' : ''}`} onClick={() => patchActive((d) => { d.focus = i })}>
                 <Ramp total={it.sets.length} done={doneCount(it)} from={35} />
@@ -310,7 +339,7 @@ export default function Workout() {
             {m.sets.length > 1 && !m.sets.at(-1).done && <li><button className="row" onClick={act((i) => patchActive((d) => { d.items[i].sets.pop() }))}><Icon name="minus" /><span className="grow">Ubrat poslední sérii</span></button></li>}
             {menu > 0 && <li><button className="row" onClick={act(move(-1))}><Icon name="arrowUp" /><span className="grow">Posunout výš</span></button></li>}
             {menu < a.items.length - 1 && <li><button className="row" onClick={act(move(1))}><Icon name="arrowDown" /><span className="grow">Posunout níž</span></button></li>}
-            <li><button className="row" style={{ color: 'var(--bad)' }} onClick={act((i) => patchActive((d) => { d.items.splice(i, 1); d.focus = Math.max(0, Math.min(d.focus - (i < d.focus ? 1 : 0), d.items.length - 1)) }))}><Icon name="trash" /><span className="grow">Odebrat z tréninku</span></button></li>
+            <li><button className="row" style={{ color: 'var(--bad)' }} onClick={act(removeExercise)}><Icon name="trash" /><span className="grow">Odebrat z tréninku</span></button></li>
           </ul>
         )}
       </Sheet>

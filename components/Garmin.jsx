@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { checkBox, emptyBox, openBox } from '@/lib/box.js'
-import { toSession } from '@/lib/garmin.js'
+import { mergeVo2, toSession } from '@/lib/garmin.js'
 import { count, num } from '@/lib/format.js'
 import { fmtDateYear } from '@/lib/dates.js'
 import { saveSettings, takeDelivery, useStore } from '@/lib/store.js'
@@ -27,6 +27,7 @@ export default function Garmin({ path }) {
   const runs = list.filter((x) => ['run', 'treadmill'].includes(x.cardio?.type))
   const gym = list.filter((x) => x.kind === 'strength')
   const rest = list.length - runs.length - gym.length
+  const vo2 = mergeVo2([], d?.vo2)
   const already = box?.error === 'empty' && s.settings.box === box.code
 
   const accept = async () => {
@@ -65,11 +66,11 @@ export default function Garmin({ path }) {
           )}
           <ul className="list" style={{ margin: '10px 0' }}>
             {d.zones?.z && <li className="row"><span className="badge-icon"><Icon name="timer" /></span><span className="grow"><b>Tepové zóny</b><small>Lehký běh {d.zones.z[1]}–{d.zones.z[2] - 1} tepů</small></span></li>}
-            {d.vo2?.length > 0 && <li className="row"><span className="badge-icon ok"><Icon name="arrowUp" /></span><span className="grow"><b>VO2max {num(d.vo2.at(-1).v, 1)}</b><small>S vývojem od {fmtDateYear(d.vo2[0].date)}</small></span></li>}
+            {vo2.length > 0 && <li className="row"><span className="badge-icon ok"><Icon name="arrowUp" /></span><span className="grow"><b>VO2max {num(vo2.at(-1).v, 1)}</b><small>{vo2.length > 1 ? `S vývojem od ${fmtDateYear(vo2[0].date)}` : fmtDateYear(vo2[0].date)}</small></span></li>}
           </ul>
           {d.race && (
             <div className="card-line">
-              <Toggle checked={plan} onChange={setPlan}><b style={{ display: 'block' }}>Nasadit přípravu: {d.race.name || 'závod'}</b><small className="muted">Závod {fmtDateYear(d.race.date)}.{s.plan ? ` Nahradí plán ${s.plan.name}, zapsané tréninky zůstanou.` : ''}</small></Toggle>
+              <Toggle checked={plan} onChange={setPlan}><b style={{ display: 'block' }}>Nasadit přípravu: {d.race.name || 'závod'}</b><small className="muted">Závod {fmtDateYear(d.race.date)}.{s.plan ? ` Nahradí plán ${s.plan.name}, zapsané tréninky zůstanou a k původnímu plánu se můžeš vrátit.` : ''}</small></Toggle>
             </div>
           )}
           <p className="muted small" style={{ marginTop: 16 }}>{s.sync?.email ? `Uloží se do účtu ${s.sync.email}.` : 'Nejsi v účtu, data zůstanou jen v tomhle zařízení.'} Další aktivity si appka vyzvedne sama.</p>

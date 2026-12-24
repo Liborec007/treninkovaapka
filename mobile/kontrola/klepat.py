@@ -37,7 +37,8 @@ def find(want, timeout=25, need=True):
     while time.time() < end:
         seen = nodes()
         hit = next((n for n in seen if re.search(want, n[0])), None)
-        if hit and hit[2] < 2230:
+        # Spodní lišta je u samého okraje, obsah pod ní by se klepnutím netrefil
+        if hit and hit[2] < (2345 if re.fullmatch(r'\^(Domů|Plán|Trénovat|Pokrok|Profil)\$', want) else 2230):
             return hit
         if hit:
             adb('shell', 'input', 'swipe', '540', '1700', '540', '900', '300')

@@ -1,10 +1,10 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { ENVS, exerciseMap, fallbackExercise } from '@/lib/exercises.js'
+import { ENVS, exerciseMap, fallbackExercise, targetOf } from '@/lib/exercises.js'
 import { dayMinutes, exerciseHistory, suggest } from '@/lib/engine.js'
 import { CARDIO } from '@/lib/cardio.js'
 import { requestPlan } from '@/lib/coach.js'
-import { addDays, DAYS, DAYS_LONG, dow, fmtDate, fmtDateYear } from '@/lib/dates.js'
+import { addDays, DAYS, DAYS_LONG, dow, fmtDate, fmtDateYear, weekStart } from '@/lib/dates.js'
 import { PHASES, planAt } from '@/lib/race.js'
 import { count, num, targetText } from '@/lib/format.js'
 import { emptyDay, newId, planFromTemplate, rankTemplates, startKg } from '@/lib/templates.js'
@@ -12,7 +12,6 @@ import { finishOnboarding, setPlan, updatePlanDay, useStore } from '@/lib/store.
 import { ask, go, Icon, NumInput, Seg, Sheet, toast, useToday } from './ui.jsx'
 import { ExerciseInfo, ExercisePicker } from './exercises.jsx'
 import { begin } from './Start.jsx'
-import { DEFAULT_TARGET } from './Workout.jsx'
 import { daysTo, RaceSetup, RaceStrip, Tests, Zones } from './Race.jsx'
 
 export const GOALS = [['muscle', 'Nabrat svaly'], ['strength', 'Zesílit'], ['fat', 'Zhubnout'], ['fitness', 'Mít kondici']]
@@ -49,6 +48,14 @@ function DayItems({ day, s, map, today, onInfo }) {
   )
 }
 
+// Plán, o který by člověk nerad přišel: aspoň jeden den v něm není volno
+const realPlan = (p) => (p?.days.some((d) => d.kind !== 'rest') ? p : null)
+
+function Replaces({ style }) {
+  const { plan } = useStore()
+  return realPlan(plan) && <p className="note" style={{ marginTop: 14, ...style }}>Nahradí plán {plan.name}. Zapsané tréninky zůstanou a k původnímu plánu se můžeš vrátit.</p>
+}
+
 function TemplatePreview({ t, onClose, onUse }) {
   const s = useStore()
   const map = useMemo(() => exerciseMap(s.custom), [s.custom])
@@ -57,6 +64,7 @@ function TemplatePreview({ t, onClose, onUse }) {
       {t && (
         <>
           <p className="muted">{t.desc}</p>
+          <Replaces />
           {t.days.map((d, i) => d.kind !== 'rest' && (
             <div key={i} style={{ marginTop: 18 }}>
               <b>{DAYS_LONG[i][0].toUpperCase() + DAYS_LONG[i].slice(1)}: {d.name}</b>
@@ -91,6 +99,7 @@ export function AiPlanForm({ onDone }) {
       </div>
       <div className="field"><span>Kolik času na trénink</span><Seg label="Čas" value={f.minutes} options={[[30, '30 min'], [45, '45 min'], [60, '60 min'], [90, '90 min']]} onChange={set('minutes')} /></div>
       <label className="field"><span>Na co brát ohled <small>nepovinné</small></span><textarea className="input" maxLength={300} placeholder="Třeba: bolí mě rameno, chci víc nohy, běhám v úterý" value={f.note} onChange={(e) => set('note')(e.target.value)} /></label>
+      <Replaces />
       <button className="btn ai wide" style={{ marginTop: 20 }} disabled={busy || !f.days.length} onClick={run}>{busy ? <i className="spin" /> : <Icon name="spark" />}{busy ? 'Skládám plán, chvilku to trvá…' : 'Navrhnout plán'}</button>
     </>
   )
@@ -113,7 +122,13 @@ function Choose({ onCancel }) {
   const [race, setRace] = useState(false)
   const done = useAiResult()
   const use = (t) => { setPlan(planFromTemplate(t, s.profile.level)); setPreview(null); go('plan'); toast(`Plán nastavený: ${t.name}`, { icon: 'check' }) }
-  const custom = () => { setPlan({ id: newId(), name: 'Můj plán', source: 'custom', days: DAYS.map(emptyDay) }); go('plan/upravit/0') }
+  const custom = async () => {
+    if (realPlan(s.plan) && !(await ask({ title: 'Začít nový plán?', text: `Začneš s prázdným týdnem. Plán ${s.plan.name} se odloží a můžeš se k němu vrátit.`, yes: 'Začít nový plán' }))) return
+    setPlan({ id: newId(), name: 'Můj plán', source: 'custom', days: DAYS.map(emptyDay) })
+    go('plan/upravit/0')
+  }
+  const last = s.lastPlan && s.lastPlan.id !== s.plan?.id ? s.lastPlan : null
+  const bringBack = () => { setPlan(last); go('plan'); toast(`Plán ${last.name} je zpátky`, { icon: 'check' }) }
   const list = rankTemplates({ ...s.profile, env }).filter((t) => t.env === env)
   return (
     <main className="screen">
@@ -125,6 +140,7 @@ function Choose({ onCancel }) {
         <button onClick={() => setAi(true)}><span className="badge-icon ai"><Icon name="spark" /></span><span><b>Plán od AI</b><small>Řekneš cíl a dny, zbytek složí</small></span></button>
         <button onClick={() => setRace(true)}><span className="badge-icon up"><Icon name="trophy" /></span><span><b>Příprava na závod</b><small>Spartan Sprint, Super nebo Beast, na týdny přesně</small></span></button>
         <button onClick={custom}><span className="badge-icon ok"><Icon name="edit" /></span><span><b>Vlastní plán</b><small>Vybereš si cviky a rozložíš je do týdne</small></span></button>
+        {last && <button onClick={bringBack}><span className="badge-icon"><Icon name="left" /></span><span><b>Vrátit plán {last.name}</b><small>Je tu i s tvými úpravami</small></span></button>}
       </div>
       <section className="block">
         <h2>Hotové plány</h2>
@@ -133,7 +149,7 @@ function Choose({ onCancel }) {
       </section>
       <TemplatePreview t={preview} onClose={() => setPreview(null)} onUse={use} />
       <Sheet open={ai} onClose={() => setAi(false)} title="Plán od AI">{ai && <AiPlanForm onDone={done} />}</Sheet>
-      <Sheet open={race} onClose={() => setRace(false)} title="Příprava na závod">{race && <RaceSetup onDone={() => { setRace(false); go('plan') }} />}</Sheet>
+      <Sheet open={race} onClose={() => setRace(false)} title="Příprava na závod">{race && <><Replaces style={{ marginTop: 0 }} /><RaceSetup onDone={() => { setRace(false); go('plan') }} /></>}</Sheet>
     </main>
   )
 }
@@ -144,14 +160,15 @@ function EditDay({ index }) {
   const [adding, setAdding] = useState(false)
   const day = s.plan.days[index]
   const save = (fn) => { const d = structuredClone(day); fn(d); updatePlanDay(index, d) }
+  // Přepnutý den si pamatuje, co v něm bylo, včetně názvu a náplně běhu
   const setKind = (kind) => {
     if (kind === day.kind) return
-    if (kind === 'rest') updatePlanDay(index, { ...emptyDay(), _items: day.items, _cardio: day.cardio })
-    if (kind === 'strength') updatePlanDay(index, { kind, name: day.items || day._items ? day.name === 'Volno' ? `Trénink ${DAYS[index]}` : day.name : `Trénink ${DAYS[index]}`, env: day.env || s.profile.env, items: day._items || day.items || [], _cardio: day.cardio || day._cardio })
-    if (kind === 'cardio') updatePlanDay(index, { kind, name: 'Běh', cardio: day._cardio || day.cardio || { type: 'run', min: 40, note: '' }, _items: day.items || day._items })
+    const { _was = {}, ...now } = day
+    const fresh = { rest: emptyDay(), strength: { kind, name: `Trénink ${DAYS[index]}`, env: s.profile.env, items: [] }, cardio: { kind, name: 'Běh', cardio: { type: 'run', min: 40, note: '' } } }
+    updatePlanDay(index, { ...(kind === 'rest' ? fresh.rest : _was[kind] || fresh[kind]), _was: { ..._was, ...(day.kind === 'rest' ? {} : { [day.kind]: now }) } })
   }
   const add = (ex) => {
-    const [sets, lo, hi] = DEFAULT_TARGET[ex.t]
+    const [sets, lo, hi] = targetOf(ex)
     save((d) => { d.items.push({ ex: ex.id, sets, lo, hi, kg: startKg(ex, s.profile.level), rest: null, ss: null }) })
   }
   const move = (i, dir) => save((d) => { const [it] = d.items.splice(i, 1); d.items.splice(i + dir, 0, it) })
@@ -179,6 +196,7 @@ function EditDay({ index }) {
       <div className="days">{s.plan.days.map((d, i) => <button key={i} className={d.kind} aria-pressed={i === index} onClick={() => go(`plan/upravit/${i}`)}>{DAYS[i]}<i /></button>)}</div>
       <div style={{ marginTop: 18 }}><Seg label="Druh dne" value={day.kind} onChange={setKind} options={[['strength', 'Posilování'], ['cardio', 'Kardio'], ['rest', 'Volno']]} /></div>
 
+      {day.kind === 'rest' && <p className="muted" style={{ marginTop: 18 }}>Tenhle den je volno. Když v něm chceš trénovat, vyber nahoře Posilování nebo Kardio.</p>}
       {day.kind !== 'rest' && !day.role && <label className="field"><span>Název</span><input className="input" key={index + day.kind} defaultValue={day.name} maxLength={40} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== day.name) save((d) => { d.name = v }) }} /></label>}
 
       {day.kind === 'cardio' && s.plan.race && (
@@ -250,6 +268,7 @@ export default function Plan({ path, onCardio }) {
   const w = plan.week
   const day = plan.days[i]
   const drop = async () => { setMenu(false); if (await ask({ title: 'Smazat plán?', text: 'Zapsané tréninky a rekordy zůstanou.', yes: 'Smazat plán', danger: true })) setPlan(null) }
+  const last = s.lastPlan && s.lastPlan.id !== s.plan.id ? s.lastPlan : null
   return (
     <main className="screen">
       <header><h1>{s.plan.name}</h1><button className="icon-btn" onClick={() => setMenu(true)} aria-label="Možnosti plánu"><Icon name="more" /></button></header>
@@ -275,14 +294,14 @@ export default function Plan({ path, onCardio }) {
             <p className="muted">{CARDIO[day.cardio.type].name}, {day.cardio.min} min</p>
             {day.cardio.note && <p className="note" style={{ marginTop: 12 }}>{day.cardio.note}</p>}
             <Zones text={day.cardio.note} />
-            <button className="btn primary wide" style={{ marginTop: 16 }} onClick={() => onCardio({ ...day.cardio, name: day.name, plan: day.cardio.note })}>Zapsat</button>
+            <button className="btn primary wide" style={{ marginTop: 16 }} onClick={() => onCardio({ ...day.cardio, name: day.name, plan: day.cardio.note, forDate: addDays(weekStart(date), i) })}>Zapsat</button>
           </>
         )}
         {day.kind === 'strength' && (
           <>
             <p className="muted" style={{ marginTop: 2 }}>{count(day.items.length, 'cvik', 'cviky', 'cviků')}, asi {dayMinutes(day, s.settings.rest)} min</p>
             <DayItems day={day} s={s} map={map} today={today} onInfo={setInfo} />
-            {day.items.length > 0 ? <button className="btn primary wide" style={{ marginTop: 16 }} onClick={() => begin(day, i, s.active)}>Začít trénink</button>
+            {day.items.length > 0 ? <button className="btn primary wide" style={{ marginTop: 16 }} onClick={() => begin(day, i, s.active, addDays(weekStart(date), i))}>Začít trénink</button>
               : <button className="btn primary wide" onClick={() => go(`plan/upravit/${i}`)}>Přidat cviky</button>}
           </>
         )}
@@ -295,6 +314,7 @@ export default function Plan({ path, onCardio }) {
         <ul className="list">
           {s.plan.race && <li><button className="row" onClick={() => { setMenu(false); setRace(true) }}><Icon name="trophy" /><span className="grow">Změnit závod nebo datum</span></button></li>}
           <li><button className="row" onClick={() => { setMenu(false); go('plan/zmenit') }}><Icon name="swap" /><span className="grow">Vybrat jiný plán</span></button></li>
+          {last && <li><button className="row" onClick={() => { setMenu(false); setPlan(last); toast(`Plán ${last.name} je zpátky`, { icon: 'check' }) }}><Icon name="left" /><span className="grow">Vrátit plán {last.name}</span></button></li>}
           <li><button className="row" style={{ color: 'var(--bad)' }} onClick={drop}><Icon name="trash" /><span className="grow">Smazat plán</span></button></li>
         </ul>
       </Sheet>

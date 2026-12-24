@@ -1,6 +1,6 @@
 'use client'
 import { useMemo, useRef, useState } from 'react'
-import { ENVS, EQUIPMENT, MUSCLES, searchExercises, exerciseMap } from '@/lib/exercises.js'
+import { ENVS, EQUIPMENT, MUSCLES, muscleName, nameHit, searchExercises, exerciseMap } from '@/lib/exercises.js'
 import { exerciseHistory, personalRecords } from '@/lib/engine.js'
 import { COACH_ERRORS, identifyPhoto } from '@/lib/coach.js'
 import { addCustomExercise, useStore } from '@/lib/store.js'
@@ -36,7 +36,7 @@ export function PhotoFinder({ env, map, onPick, big }) {
         <div style={{ display: 'flex', gap: 14, marginTop: 14 }}>
           <img src={state.url} alt="Tvoje fotka" style={{ width: 92, height: 92, objectFit: 'cover', borderRadius: 14, flex: 'none' }} />
           <div style={{ minWidth: 0 }}>
-            {state.error && <p>{COACH_ERRORS[state.error] || COACH_ERRORS.unavailable}</p>}
+            {state.error && <p>{state.error === 'image' ? COACH_ERRORS.image : state.error === 'offline' ? 'Poznání z fotky potřebuje internet. Najdi cvik podle názvu nebo partie.' : 'Poznat stroj se teď nepovedlo. Najdi cvik podle názvu nebo partie.'}</p>}
             {state.photo && <b>{state.photo.machine || 'Tohle nepoznávám'}</b>}
             {state.photo && <p className="muted small" style={{ marginTop: 3 }}>{matches.length ? state.photo.setup : 'Vyfoť celý stroj z boku, nebo cvik najdi podle názvu.'}</p>}
           </div>
@@ -47,7 +47,7 @@ export function PhotoFinder({ env, map, onPick, big }) {
           {matches.map((m, i) => (
             <li key={m.id}>
               <button className="row" onClick={() => onPick(map[m.id])}>
-                <span className="grow"><b>{map[m.id].n}</b><small>{MUSCLES[map[m.id].m]}{i === 0 && m.sure >= 70 ? ', nejspíš tenhle' : ''}</small></span>
+                <span className="grow"><b>{map[m.id].n}</b><small>{muscleName(map[m.id])}{i === 0 && m.sure >= 70 ? ', nejspíš tenhle' : ''}</small></span>
                 <Icon name="plus" />
               </button>
             </li>
@@ -72,7 +72,7 @@ export function ExercisePicker({ open, onClose, onPick, env: envInit = 'g', musc
   const used = useMemo(() => new Set(s.sessions.flatMap((x) => (x.items || []).map((i) => i.ex))), [s.sessions])
   const found = searchExercises(map, q.trim() ? { q } : { muscle, env })
     .filter((e) => !exclude.includes(e.id))
-    .sort((a, b) => used.has(b.id) - used.has(a.id) || byName(a, b))
+    .sort((a, b) => nameHit(b, q) - nameHit(a, q) || used.has(b.id) - used.has(a.id) || byName(a, b))
 
   return (
     <Sheet open={open} onClose={close} title={creating ? 'Vlastní cvik' : title} full={!creating}
@@ -111,7 +111,7 @@ export function ExercisePicker({ open, onClose, onPick, env: envInit = 'g', musc
             {found.map((e) => (
               <li key={e.id}>
                 <button className="row" onClick={() => pick(e)}>
-                  <span className="grow"><b>{e.n}</b><small>{MUSCLES[e.m]}, {EQUIPMENT[e.eq]}{e.en && e.en !== e.n ? `, ${e.en}` : ''}</small></span>
+                  <span className="grow"><b>{e.n}</b><small>{muscleName(e)}, {EQUIPMENT[e.eq]}{e.en && e.en !== e.n ? `, ${e.en}` : ''}</small></span>
                   <Icon name="plus" />
                 </button>
               </li>
@@ -147,7 +147,7 @@ export function ExerciseInfo({ id, onClose }) {
     <Sheet open={!!ex} onClose={onClose} title={ex?.n}>
       {ex && (
         <>
-          <p className="muted">{MUSCLES[ex.m]}, {EQUIPMENT[ex.eq]}{ex.en && ex.en !== ex.n ? `, anglicky ${ex.en}` : ''}</p>
+          <p className="muted">{muscleName(ex)}, {EQUIPMENT[ex.eq]}{ex.en && ex.en !== ex.n ? `, anglicky ${ex.en}` : ''}</p>
           {ex.cue && <div className="hint good" style={{ marginTop: 14 }}><Icon name="info" size={20} /><span>{ex.cue}</span></div>}
           {pr ? (
             <>

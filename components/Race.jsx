@@ -1,7 +1,7 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { PHASES, RACES, raceTotal, raceWeek, raceWeeks, TESTS, zoneHints } from '@/lib/race.js'
-import { addDays, dayKey, diffDays, fmtDate, fmtDateYear, relativeDay } from '@/lib/dates.js'
+import { addDays, dayKey, diffDays, fmtDate, fmtDateYear, relativeDay, weekStart } from '@/lib/dates.js'
 import { num, plural } from '@/lib/format.js'
 import { addTest, deleteTest, saveProfile, setPlan, useStore } from '@/lib/store.js'
 import { racePlan } from '@/lib/race.js'
@@ -47,7 +47,8 @@ export function RaceLine({ plan, today }) {
 export function RaceSetup({ onDone, init }) {
   const s = useStore()
   const today = dayKey()
-  const [f, setF] = useState(init || { kind: 'beast', date: addDays(today, 7 * 20) })
+  // Závody bývají o víkendu, nabídne se sobota asi za půl roku
+  const [f, setF] = useState(init || { kind: 'beast', date: addDays(weekStart(addDays(today, 7 * 25)), 5) })
   const weeks = f.date > today ? raceTotal({ start: today, date: f.date }) : 0
   const save = () => {
     if (init) setPlan({ ...s.plan, race: { ...s.plan.race, kind: f.kind, date: f.date, name: RACES[f.kind].name }, name: s.plan.name === s.plan.race.name ? RACES[f.kind].name : s.plan.name })

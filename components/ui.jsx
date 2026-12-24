@@ -279,7 +279,8 @@ const niceStep = (range, n) => {
 }
 
 // points: [{ x: číslo, y, label, sub }]
-export function LineChart({ points, unit = '', height = 190, title }) {
+// mark: 'best' popíše nejvyšší hodnotu (rekord), 'last' tu poslední (tělesná váha)
+export function LineChart({ points, unit = '', height = 190, title, mark = 'best' }) {
   const [ref, w] = useWidth()
   const [hover, setHover] = useState(null)
   const ys = points.map((p) => p.y)
@@ -293,7 +294,7 @@ export function LineChart({ points, unit = '', height = 190, title }) {
   const span = points.at(-1).x - x0 || 1
   const X = (p) => (points.length === 1 ? L + (w - L - R) / 2 : L + ((p.x - x0) / span) * (w - L - R))
   const Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (height - T - B)
-  const best = points.reduce((b, p, i) => (p.y > points[b].y ? i : b), 0)
+  const best = mark === 'last' ? points.length - 1 : points.reduce((b, p, i) => (p.y > points[b].y ? i : b), 0)
   const path = points.map((p, i) => `${i ? 'L' : 'M'}${X(p).toFixed(1)} ${Y(p.y).toFixed(1)}`).join('')
   const ticks = []
   for (let v = lo; v <= hi + 1e-6; v += step) ticks.push(Math.round(v * 100) / 100)
@@ -327,7 +328,7 @@ export function LineChart({ points, unit = '', height = 190, title }) {
           {points.map((p, i) => (i === best || i === hover || i === points.length - 1 || points.length <= 12) && (
             <circle key={i} cx={X(p)} cy={Y(p.y)} r={i === best || i === hover ? 5.5 : 4} fill="var(--chart)" stroke="var(--card)" strokeWidth="2" />
           ))}
-          {hover === null && <text className="strong" x={clamp(X(points[best]), L + 26, w - R - 26)} y={Y(hi0) - 11} textAnchor="middle">{num(hi0)} {unit}</text>}
+          {hover === null && <text className="strong" x={clamp(X(points[best]), L + 26, w - R - 26)} y={Y(points[best].y) - 11} textAnchor="middle">{num(points[best].y)} {unit}</text>}
         </svg>
       )}
       {!w && <div style={{ height }} />}
@@ -346,6 +347,11 @@ export function ColumnChart({ bars, format, height = 150, title }) {
   const bw = Math.min(24, slot - 6)
   const H = (v) => (v / max) * (height - T - B)
   const sel = hover ?? bars.length - 1
+  // Popisek je širší než sloupec, proto stojí nad nejvyšším sloupcem, který pod ním je
+  const text = format(bars[sel].y)
+  const half = text.length * 3.9 + 3
+  const at = clamp(slot * (sel + 0.5), half, w - half)
+  const under = Math.max(...bars.map((b, i) => (Math.abs(slot * (i + 0.5) - at) < half + bw / 2 ? b.y : 0)))
   return (
     <div className="chart" ref={ref} aria-label={title} role="group">
       {w > 0 && (
@@ -364,7 +370,7 @@ export function ColumnChart({ bars, format, height = 150, title }) {
               </g>
             )
           })}
-          <text className="strong" x={clamp(slot * (sel + 0.5), 34, w - 34)} y={height - B - H(bars[sel].y) - 8} textAnchor="middle">{format(bars[sel].y)}</text>
+          {(hover !== null || bars[sel].y > 0) && <text className="strong" x={at} y={height - B - H(under) - 8} textAnchor="middle">{text}</text>}
         </svg>
       )}
       {!w && <div style={{ height }} />}

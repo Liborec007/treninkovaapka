@@ -7,7 +7,8 @@ import { num, pace } from '@/lib/format.js'
 import { Icon, NumInput, Sheet, toast } from './ui.jsx'
 
 export const cardioDetail = (c) =>
-  [`${num(c.min, 0)} min`, c.km ? `${num(c.km)} km` : null, CARDIO[c.type]?.pace ? pace(c.min, c.km) : null, c.hr ? `tep ${c.hr}` : null, c.elev ? `+${num(c.elev)} m` : null].filter(Boolean).join(', ')
+  [`${num(c.min, 0)} min`, c.km ? `${num(c.km)} km` : null, CARDIO[c.type]?.pace ? pace(c.min, c.km) : null, c.hr ? `tep ${c.hr}` : null, c.elev ? `+${num(c.elev)} m` : null]
+    .filter(Boolean).map((x) => x.replace(/ /g, '\u00a0')).join(', ') // číslo a jednotka patří na jeden řádek
 
 // init: { type, min, note, name } z plánu nebo rovnou uložený záznam (session)
 export function CardioSheet({ open, onClose, init, session }) {
@@ -27,7 +28,7 @@ function Form({ init, session, onClose }) {
     const clean = { type: f.type, min: f.min, km: kind.km ? f.km : null, hr: f.hr, elev: kind.elev ? f.elev : null }
     const name = init?.name && init.type === f.type ? init.name : kind.name
     if (session) saveSession({ ...session, name, date: f.date, dur: Math.round(f.min * 60), cardio: clean, note: f.note, start: f.date === session.date ? session.start : new Date(`${f.date}T12:00:00`).getTime() })
-    else addCardio({ ...clean, date: f.date, note: f.note, name })
+    else addCardio({ ...clean, date: f.date, note: f.note, name, forDate: init?.forDate })
     toast('Uloženo', { icon: 'check' })
     onClose()
   }

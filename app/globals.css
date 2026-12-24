@@ -45,6 +45,7 @@ button:disabled { cursor: default; }
 a { color: var(--acc-t); }
 ul, ol { list-style: none; padding: 0; }
 h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+p, small { text-wrap: pretty; }
 :focus-visible { outline: 2px solid var(--acc-t); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
@@ -248,6 +249,7 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; line-he
 .sets button span { overflow: hidden; text-overflow: clip; white-space: nowrap; text-align: center; }
 .entry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .entry.one { grid-template-columns: 1fr; }
+.step .ticking { grid-column: 1 / -1; height: 50px; text-align: center; font-family: var(--mono); font-size: 38px; line-height: 50px; color: var(--acc-t); }
 .step { border-radius: 16px; background: var(--card2); padding: 8px 4px; }
 .step label { display: block; text-align: center; font-size: 14px; color: var(--t2); font-weight: 600; }
 .step > div { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }

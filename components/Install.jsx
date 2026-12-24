@@ -27,7 +27,7 @@ export function useInstall() {
 
 export function InstallHelp({ open, onClose, ios }) {
   const steps = ios
-    ? [['share', 'Otevři appku v Safari a klepni na Sdílet', 'Čtvereček se šipkou nahoru, dole na liště.'], ['plus', 'Vyber Přidat na plochu', 'V nabídce je potřeba sjet kousek níž.'], ['check', 'Potvrď Přidat', 'Ikona se objeví mezi ostatními appkami.']]
+    ? [['share', 'Otevři appku v Safari a klepni na Sdílet', 'Čtvereček se šipkou nahoru. V novějším iPhonu je schovaný pod třemi tečkami.'], ['plus', 'Vyber Přidat na plochu', 'V nabídce je potřeba sjet kousek níž.'], ['check', 'Potvrď Přidat', 'Ikona se objeví mezi ostatními appkami.']]
     : [['more', 'Otevři nabídku prohlížeče', 'Tři tečky vpravo nahoře.'], ['phone', 'Vyber Přidat na plochu nebo Nainstalovat', 'Název se liší podle prohlížeče.'], ['check', 'Potvrď', 'Ikona se objeví mezi ostatními appkami.']]
   return (
     <Sheet open={open} onClose={onClose} title={ios ? 'Appka na ploše iPhonu' : 'Appka na ploše telefonu'}>

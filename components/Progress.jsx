@@ -13,13 +13,15 @@ import { cardioDetail } from './cardio.jsx'
 function Weeks({ sessions, map, today }) {
   const [picked, setMetric] = useState(null)
   const weeks = useMemo(() => Array.from({ length: 10 }, (_, i) => weekSummary(sessions, map, addDays(today, -7 * (9 - i)))), [sessions, map, today])
-  const metric = picked || (weeks.some((w) => w.volume > 0) ? 'volume' : 'sec')
+  // Kdo má tréninky hlavně z hodinek, nemá zapsané váhy, objem by byl skoro prázdný
+  const lifted = weeks.filter((w) => w.volume > 0).length
+  const metric = picked || (lifted && lifted * 2 >= weeks.filter((w) => w.sec > 0).length ? 'volume' : 'sec')
   const m = { volume: [(w) => w.volume, tons], sec: [(w) => Math.round(w.sec / 60), fmtMinutes], km: [(w) => Math.round(w.km * 10) / 10, (v) => `${num(v, 1)} km`] }
-  const options = [['volume', 'Objem'], ['sec', 'Čas'], ...(weeks.some((w) => w.km > 0) ? [['km', 'Kilometry']] : [])]
+  const options = [...(lifted ? [['volume', 'Objem']] : []), ['sec', 'Čas'], ...(weeks.some((w) => w.km > 0) ? [['km', 'Kilometry']] : [])]
   return (
     <section className="block">
       <h2>Posledních 10 týdnů</h2>
-      <Seg label="Co ukázat" value={metric} onChange={setMetric} options={options} />
+      {options.length > 1 && <Seg label="Co ukázat" value={metric} onChange={setMetric} options={options} />}
       <div style={{ marginTop: 16 }}>
         <ColumnChart title="Vývoj po týdnech" format={m[metric][1]} bars={weeks.map((w) => ({ y: m[metric][0](w), label: fmtDate(w.start), sub: `Týden od ${fmtDate(w.start)}` }))} />
       </div>
@@ -35,7 +37,7 @@ function Body({ s, today }) {
   return (
     <section className="block">
       <div className="block-h"><h2>Tělesná váha</h2><button className="link" onClick={() => { setKg(list.at(-1)?.kg ?? null); setDate(today); setOpen(true) }}>Zapsat</button></div>
-      {list.length > 1 ? <LineChart title="Tělesná váha" unit="kg" height={160} points={list.map((w) => ({ x: new Date(w.date).getTime(), y: w.kg, label: fmtDateYear(w.date) }))} />
+      {list.length > 1 ? <LineChart title="Tělesná váha" unit="kg" height={160} mark="last" points={list.map((w) => ({ x: new Date(w.date).getTime(), y: w.kg, label: fmtDateYear(w.date) }))} />
         : <p className="muted">{list.length ? `${num(list[0].kg)} kg, ${relativeDay(list[0].date)}. Od druhého zápisu tu bude graf.` : 'Nepovinné. Hodí se, když chceš sledovat, jak se váha vyvíjí.'}</p>}
       <Sheet open={open} onClose={() => setOpen(false)} title="Tělesná váha">
         <div className="two">
@@ -61,7 +63,7 @@ function Vo2({ list }) {
         <div className="stat"><b>{num(last.v, 1)}</b><span>podle hodinek</span></div>
         {list.length > 1 && <div className="stat"><b>{diff >= 0 ? '+' : '−'}{num(Math.abs(diff), 1)}</b><span>od {fmtDateYear(list[0].date)}</span></div>}
       </div>
-      {list.length > 1 && <LineChart title="VO2max" height={160} points={list.map((x) => ({ x: new Date(x.date).getTime(), y: x.v, label: fmtDateYear(x.date) }))} />}
+      {list.length > 1 && <LineChart title="VO2max" height={160} mark="last" points={list.map((x) => ({ x: new Date(x.date).getTime(), y: x.v, label: fmtDateYear(x.date) }))} />}
     </section>
   )
 }

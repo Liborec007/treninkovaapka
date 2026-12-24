@@ -134,7 +134,7 @@ function Shell() {
           {TABS.map((t) => t ? (
             <a key={t[0]} href={`#/${t[0]}`} aria-current={tab === t[0] || (t[0] === '' && !['plan', 'pokrok', 'profil'].includes(tab)) ? 'page' : undefined}><Icon name={t[1]} size={24} />{t[2]}</a>
           ) : (
-            <button key="go" className="go" onClick={() => setStart(true)}><span><Icon name="dumbbell" size={25} /></span>Trénovat</button>
+            <button key="go" className="go" onClick={() => (s.active ? go('trenink') : setStart(true))}><span><Icon name="dumbbell" size={25} /></span>Trénovat</button>
           ))}
         </nav>
       )}

@@ -1,6 +1,6 @@
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
-import { EXERCISES, EX, MUSCLES } from '@/lib/exercises.js'
+import { EXERCISES, EX, muscleName } from '@/lib/exercises.js'
 import { cors, foreignOrigin, preflight, tooMany } from '@/lib/server/limit.js'
 import { withModel } from '@/lib/server/models.js'
 
@@ -98,7 +98,7 @@ const ask = (schema, prompt, maxOutputTokens) => generate(schema, { prompt, maxO
 
 async function plan(form) {
   const list = EXERCISES.filter((e) => e.env.includes(form.env))
-    .map((e) => `${e.id} | ${e.n} | ${MUSCLES[e.m]} | ${{ w: 'opakování se zátěží', b: 'opakování s vlastní vahou', t: 'výdrž v sekundách', d: 'vzdálenost v metrech' }[e.t]}`)
+    .map((e) => `${e.id} | ${e.n} | ${muscleName(e)} | ${{ w: 'opakování se zátěží', b: 'opakování s vlastní vahou', t: 'výdrž v sekundách', d: 'vzdálenost v metrech' }[e.t]}`)
     .join('\n')
   const out = await ask(
     PlanOut,
@@ -127,7 +127,7 @@ ${list}`,
 
 async function photo({ image, env }) {
   const list = EXERCISES.filter((e) => e.eq !== 'bw' || e.env.includes(env))
-    .map((e) => `${e.id} | ${e.n} | ${e.en} | ${MUSCLES[e.m]}`)
+    .map((e) => `${e.id} | ${e.n} | ${e.en} | ${muscleName(e)}`)
     .join('\n')
   const output = await generate(PhotoOut, {
     messages: [

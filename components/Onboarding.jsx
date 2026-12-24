@@ -4,9 +4,10 @@ import { ENVS } from '@/lib/exercises.js'
 import { planFromTemplate, rankTemplates } from '@/lib/templates.js'
 import { finishOnboarding, saveProfile, setPlan, useStore } from '@/lib/store.js'
 import { go, Icon, Logo, Ramp, Seg, Sheet } from './ui.jsx'
-import { AccountForm } from './Account.jsx'
+import { AccountForm, SaveCode } from './Account.jsx'
 import { AiPlanForm, GOALS, LEVELS, TemplateCard, useAiResult } from './Plan.jsx'
 
+const TITLE = { register: 'Vytvoř si účet', login: 'Vítej zpátky', recover: 'Nové heslo' }
 const ENV_ICON = { g: 'dumbbell', h: 'home', o: 'tree' }
 
 export default function Onboarding() {
@@ -20,19 +21,29 @@ export default function Onboarding() {
   const top = (
     <header style={{ marginBottom: 26 }}>
       <Ramp total={4} done={step + 1} from={35} style={{ height: 40, width: 104 }} />
-      {step > 0 && <button className="link" onClick={() => setStep(step - 1)}>Zpět</button>}
+      {step > (s.sync ? 1 : 0) && <button className="link" onClick={() => setStep(step - 1)}>Zpět</button>}
     </header>
   )
 
+  // Účet už existuje, jen zbývá uložit kód a odpovědět na pár otázek. Platí i po znovuotevření appky.
+  if (step === 0 && s.sync && mode !== 'login' && mode !== 'recover') {
+    return (
+      <main className="screen bare">
+        <header><Logo href="/" /></header>
+        <h1 style={{ marginTop: 26 }}>Účet je hotový</h1>
+        <SaveCode code={s.sync.code} onDone={() => setStep(1)} />
+      </main>
+    )
+  }
   if (step === 0) {
     return (
       <main className="screen bare">
         <header><Logo href="/" /></header>
-        <h1 style={{ marginTop: 26 }}>{mode ? (mode === 'login' ? 'Vítej zpátky' : 'Vytvoř si účet') : 'Pojď trénovat'}</h1>
+        <h1 style={{ marginTop: 26 }}>{TITLE[mode] || 'Pojď trénovat'}</h1>
         {!mode && <p className="muted" style={{ margin: '10px 0 26px', fontSize: 17 }}>Zapisuj série, sleduj rekordy a nech si poradit, kolik naložit příště.</p>}
         {mode ? (
-          <div style={{ marginTop: 18 }}><AccountForm key={mode} mode={mode} onDone={(isNew) => (isNew ? setStep(1) : finish())} />
-            <button className="btn wide" style={{ marginTop: 10, background: 'none', color: 'var(--t2)' }} onClick={() => setMode(null)}>Zpět</button></div>
+          <div style={{ marginTop: 18 }}><AccountForm mode={mode} onMode={setMode} onDone={(isNew) => (isNew ? setStep(1) : finish())} />
+            {mode !== 'recover' && <button className="btn wide" style={{ marginTop: 10, background: 'none', color: 'var(--t2)' }} onClick={() => setMode(null)}>Zpět</button>}</div>
         ) : (
           <div style={{ display: 'grid', gap: 10 }}>
             <button className="btn primary wide" onClick={() => setMode('register')}>Vytvořit účet</button>

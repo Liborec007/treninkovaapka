@@ -33,10 +33,21 @@ export function CodeBox({ code }) {
   )
 }
 
+export function SaveCode({ code, onDone }) {
+  return (
+    <>
+      <p className="muted" style={{ margin: '8px 0 16px' }}>Tohle je tvůj záchranný kód. Ulož si ho do poznámek nebo si udělej snímek obrazovky. Když zapomeneš heslo, bez kódu se k datům nikdo nedostane, ani my.</p>
+      <CodeBox code={code} />
+      <button className="btn primary wide" style={{ marginTop: 18 }} onClick={onDone}>Mám ho uložený</button>
+    </>
+  )
+}
+
 // Registrace, přihlášení a zapomenuté heslo. onDone dostane true u nového účtu.
-export function AccountForm({ mode: start = 'register', onDone }) {
+export function AccountForm({ mode: start = 'register', onMode, onDone }) {
   const s = useStore()
-  const [mode, setMode] = useState(start)
+  const [mode, set] = useState(start)
+  const setMode = (m) => { set(m); setError(null); if (m === 'recover' || mode === 'recover') setPassword(''); onMode?.(m) }
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
@@ -45,16 +56,7 @@ export function AccountForm({ mode: start = 'register', onDone }) {
   const [created, setCreated] = useState(null)
   const live = s.sessions.filter((x) => !x.deleted).length
 
-  if (created) {
-    return (
-      <>
-        <h2 style={{ fontSize: 22 }}>Účet je hotový</h2>
-        <p className="muted" style={{ margin: '8px 0 16px' }}>Tohle je tvůj záchranný kód. Ulož si ho do poznámek nebo si udělej snímek obrazovky. Když zapomeneš heslo, bez kódu se k datům nikdo nedostane, ani my.</p>
-        <CodeBox code={created} />
-        <button className="btn primary wide" style={{ marginTop: 18 }} onClick={() => onDone(true)}>Mám ho uložený</button>
-      </>
-    )
-  }
+  if (created) return <><h2 style={{ fontSize: 22 }}>Účet je hotový</h2><SaveCode code={created} onDone={() => onDone(true)} /></>
 
   const enter = async (c) => {
     let keepLocal = true
@@ -83,7 +85,7 @@ export function AccountForm({ mode: start = 'register', onDone }) {
 
   return (
     <form onSubmit={submit} noValidate>
-      {mode !== 'recover' && <Seg label="Účet" value={mode} onChange={(m) => { setMode(m); setError(null) }} options={[['register', 'Nový účet'], ['login', 'Přihlásit se']]} />}
+      {mode !== 'recover' && <Seg label="Účet" value={mode} onChange={setMode} options={[['register', 'Nový účet'], ['login', 'Přihlásit se']]} />}
       <label className="field"><span>E-mail</span><input className="input" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" value={email} maxLength={120} onChange={(e) => setEmail(e.target.value)} /></label>
       {mode === 'recover' && <label className="field"><span>Záchranný kód</span><input className="input num" autoCapitalize="characters" autoComplete="off" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" value={code} onChange={(e) => setCode(e.target.value)} /><small>Appka ho ukázala při registraci. Najdeš ho i v profilu na zařízení, kde je účet přihlášený.</small></label>}
       <Password label={mode === 'recover' ? 'Nové heslo' : 'Heslo'} value={password} onChange={setPassword} auto={mode === 'login' ? 'current-password' : 'new-password'} hint={mode === 'login' ? null : `Aspoň ${MIN_PASSWORD} znaků.`} />
@@ -91,8 +93,8 @@ export function AccountForm({ mode: start = 'register', onDone }) {
       <button className="btn primary wide" style={{ marginTop: 18 }} disabled={busy || !email || !password || (mode === 'recover' && !code)}>
         {busy && <i className="spin" />}{{ register: 'Vytvořit účet', login: 'Přihlásit se', recover: 'Nastavit nové heslo' }[mode]}
       </button>
-      {mode === 'login' && <button type="button" className="btn wide" style={{ marginTop: 10, background: 'none', color: 'var(--t2)' }} onClick={() => { setMode('recover'); setError(null) }}>Zapomenuté heslo</button>}
-      {mode === 'recover' && <button type="button" className="btn wide" style={{ marginTop: 10, background: 'none', color: 'var(--t2)' }} onClick={() => { setMode('login'); setError(null) }}>Zpět na přihlášení</button>}
+      {mode === 'login' && <button type="button" className="btn wide" style={{ marginTop: 10, background: 'none', color: 'var(--t2)' }} onClick={() => setMode('recover')}>Zapomenuté heslo</button>}
+      {mode === 'recover' && <button type="button" className="btn wide" style={{ marginTop: 10, background: 'none', color: 'var(--t2)' }} onClick={() => setMode('login')}>Zpět na přihlášení</button>}
     </form>
   )
 }
