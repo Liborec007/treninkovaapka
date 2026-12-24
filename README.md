@@ -4,8 +4,10 @@ Tréninkový deník pro telefon na [treninkovaapka.cz](https://www.treninkovaapk
 
 ## Co umí
 
+- zápis na pár klepnutí: Jsem v posilovně, cvik, kila a opakování, i jedním řádkem („benč 60x8“)
+- kolik dát příště a proč: postup, stagnace, jak těžký trénink byl a přetížení z hodinek
+- podrobné zobrazení (přepínač v Profilu) s plánem, superseriemi a týdenními cíli
 - plány: hotové, vlastní, nebo od AI (posilovna, doma, venku, běh)
-- zápis sérií s pauzou, superseriemi a doporučením, kdy přidat váhu
 - rekordy, grafy, týdenní cíle, historie, export a import Excelu
 - poznání stroje z fotky
 - příprava na překážkový závod (Spartan Sprint, Super, Beast) po týdnech až do dne závodu
@@ -19,7 +21,10 @@ Tréninkový deník pro telefon na [treninkovaapka.cz](https://www.treninkovaapk
 | --- | --- |
 | `app/` | stránky a API (Next.js) |
 | `components/` | obrazovky appky |
+| `components/Simple.jsx`, `components/Quick.jsx` | zjednodušené zobrazení, výchozí |
 | `lib/engine.js` | doporučení vah, rekordy, týdenní cíle |
+| `lib/load.js` | zátěž: posledních 7 dní proti 4 týdnům, únava z hodinek |
+| `lib/entry.js` | čtení rychlého zápisu |
 | `lib/exercises.js`, `lib/templates.js` | cviky a hotové plány |
 | `lib/store.js`, `lib/sync.js`, `lib/account.js` | data v telefonu, záloha, účty |
 | `lib/watchfile.js`, `lib/garmin.js` | čtení souborů z hodinek, párování aktivit s tréninky |
@@ -55,7 +60,7 @@ Soubory se čtou v telefonu a nikam se neposílají. Stejný trénink z více ce
 
 ## Appky do telefonu
 
-`mobile/` se sestavuje na GitHubu (`.github/workflows/mobil.yml`) po každé změně v téhle složce ve větvi `appka-v1`. Appka se spustí v emulátoru Androidu a simulátoru iPhonu, projde obrazovky a výsledek, snímky a soubor `TreninkovaAppka.apk` uloží do větve `mobil-vystup`.
+`mobile/` se sestavuje na GitHubu (`.github/workflows/mobil.yml`) po každé změně v téhle složce ve větvi `appka-v1`. Appka se spustí v emulátoru Androidu a simulátoru iPhonu, projde obrazovky a výsledek, snímky a soubor `TreninkovaAppka.apk` uloží do větví `mobil-android` a `mobil-iphone`.
 
 Soubor pro Android je podepsaný zkušebním klíčem. Do obchodu je potřeba vlastní klíč, který do repozitáře nepatří.
 
@@ -72,10 +77,11 @@ await treninkovaAppka.posli('KÓD', {
   activities: [{ id, t: 'running', n: 'Ranní běh', s: '2026-12-20 09:38:38', d: 1766, m: 6014, hr: 160, max: 181, up: 40 }],
   vo2: [{ date: '2026-12-20', v: 46.6 }],
   zones: { z: [110, 127, 145, 156, 166], max: 193 },
-  advice: { date: '2026-12-25', title: 'Dnes lehce', text: 'Rada na ten den' },
+  advice: { date: '2026-12-25', title: 'Dnes lehce', text: 'Rada na ten den', level: 'easy' },
 })
 ```
 
 Pomocník, který umí jen vyplnit stránku v prohlížeči, vloží stejná data na adrese `/pomocnik` (kód a JSON).
 
+`level` říká appce, co s vahami: `rest` je sníží, `easy` zastaví přidávání, `ok` a `push` nic nemění.
 `t` je typ z Garminu, `s` místní čas začátku, `d` sekundy, `m` metry, `up` nastoupané metry. Nová schránka se v appce napojí odkazem `/app#/garmin/KÓD`.
