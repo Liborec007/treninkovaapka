@@ -9,7 +9,7 @@ Tréninkový deník pro telefon na [treninkovaapka.cz](https://www.treninkovaapk
 - rekordy, grafy, týdenní cíle, historie, export a import Excelu
 - poznání stroje z fotky
 - příprava na překážkový závod (Spartan Sprint, Super, Beast) po týdnech až do dne závodu
-- příjem aktivit z Garminu přes zašifrovanou schránku
+- tréninky z hodinek: ze souboru, z Apple Zdraví a Health Connect (appka v telefonu), z Garminu přes schránku
 - účty: data se šifrují v telefonu, server zná jen otisk e-mailu
 - běží offline a jde přidat na plochu
 
@@ -22,7 +22,9 @@ Tréninkový deník pro telefon na [treninkovaapka.cz](https://www.treninkovaapk
 | `lib/engine.js` | doporučení vah, rekordy, týdenní cíle |
 | `lib/exercises.js`, `lib/templates.js` | cviky a hotové plány |
 | `lib/store.js`, `lib/sync.js`, `lib/account.js` | data v telefonu, záloha, účty |
-| `tests/` | testy výpočtů, Excelu, záloh a účtů |
+| `lib/watchfile.js`, `lib/garmin.js` | čtení souborů z hodinek, párování aktivit s tréninky |
+| `mobile/` | appky pro Android a iPhone (Capacitor) nad stejnými obrazovkami |
+| `tests/` | testy výpočtů, Excelu, záloh, účtů a hodinek |
 
 ## Spuštění
 
@@ -30,6 +32,7 @@ Tréninkový deník pro telefon na [treninkovaapka.cz](https://www.treninkovaapk
 npm install
 npm run dev      # http://localhost:3000/app
 npm test
+node tests/nazivo.mjs   # zápis, čtení a mazání na ostrém webu, s vymyšlenými daty
 ```
 
 Bez Vercelu se účty zapnou proměnnou `SYNC_MEMORY=1` (data zmizí po restartu). Na Vercelu je potřeba:
@@ -39,7 +42,24 @@ Bez Vercelu se účty zapnou proměnnou `SYNC_MEMORY=1` (data zmizí po restartu
 
 Každý push do větve `main` se sám nasadí na web.
 
-## Aktivity z Garminu
+## Hodinky
+
+| Cesta | Odkud | Kde funguje |
+| --- | --- | --- |
+| soubor FIT, GPX, TCX (i v ZIP nebo GZ) | Garmin, Suunto, Polar, Coros, Amazfit, Huawei, Xiaomi, Strava | web i appka |
+| export Apple Zdraví (ZIP) a Samsung Health (CSV) | Apple Watch, Galaxy Watch | web i appka |
+| Apple Zdraví | vše, co do Zdraví zapisuje tréninky | appka pro iPhone |
+| Health Connect | vše, co do něj zapisuje tréninky | appka pro Android |
+
+Soubory se čtou v telefonu a nikam se neposílají. Stejný trénink z více cest se nezdvojí.
+
+## Appky do telefonu
+
+`mobile/` se sestavuje na GitHubu (`.github/workflows/mobil.yml`) po každé změně v téhle složce ve větvi `appka-v1`. Appka se spustí v emulátoru Androidu a simulátoru iPhonu, projde obrazovky a výsledek, snímky a soubor `TreninkovaAppka.apk` uloží do větve `mobil-vystup`.
+
+Soubor pro Android je podepsaný zkušebním klíčem. Do obchodu je potřeba vlastní klíč, který do repozitáře nepatří.
+
+## Aktivity z Garminu přes schránku
 
 Garmin nemá otevřené API pro malé appky, proto je mezi tím pomocník, který aktivity přečte a vloží do schránky.
 Schránka je zašifrovaný soubor na serveru, klíč je 20místný kód. Appka si obsah vyzvedne při otevření a schránku smaže.
