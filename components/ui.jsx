@@ -84,13 +84,17 @@ export function Sheet({ open, onClose, title, children, foot, full }) {
   const id = useId()
   useEffect(() => {
     const d = ref.current
-    if (open && !d.open) d.showModal()
+    if (open && !d.open) {
+      d.showModal()
+      d.focus({ preventScroll: true }) // jinak by se na iPhonu orámoval křížek
+    }
     if (!open && d.open) d.close()
   }, [open])
   return (
     <dialog
       ref={ref}
       className="sheet"
+      tabIndex={-1}
       aria-labelledby={id}
       onCancel={(e) => { e.preventDefault(); onClose() }}
       onPointerDown={(e) => { if (e.target === ref.current) onClose() }}
