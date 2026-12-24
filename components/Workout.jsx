@@ -108,7 +108,8 @@ function FocusCard({ item, index, ex, map, settings, onMenu, onDone, onSwap }) {
   const firstOpen = item.sets.findIndex((x) => !x.done)
   const [picked, setPicked] = useState(null)
   useEffect(() => setPicked(null), [firstOpen, item.uid])
-  const j = picked ?? (firstOpen === -1 ? item.sets.length - 1 : firstOpen)
+  // Vybraná série mohla mezitím zmizet (Ubrat poslední sérii)
+  const j = item.sets[picked] ? picked : firstOpen === -1 ? item.sets.length - 1 : firstOpen
   const set = item.sets[j]
   const edit = (k, v) => patchActive((a) => { a.items[index].sets[j][k] = v })
   const kgStep = ex.eq === 'db' ? (set.kg < 10 ? 1 : 2) : ex.eq === 'kb' ? 4 : 2.5
