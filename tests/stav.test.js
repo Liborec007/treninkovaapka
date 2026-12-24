@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { coachTips, personalRecords, weekStreak, weekSummary, weeklyGoals } from '../lib/engine.js'
 import { exerciseMap } from '../lib/exercises.js'
+import { hydrate } from '../lib/store.js'
 import { emptyDay } from '../lib/templates.js'
 
 const map = exerciseMap([])
@@ -18,4 +19,14 @@ test('prázdný vlastní plán nesmí zaseknout domovskou obrazovku', () => {
   assert.ok(Array.isArray(coachTips(state, map, '2026-12-24')))
   assert.equal(weekSummary([run], map, '2026-12-24').count, 0)
   assert.ok(personalRecords([run], map))
+})
+
+test('neúplná data z úložiště appku neshodí', () => {
+  assert.equal(hydrate(null).plan, null)
+  assert.equal(hydrate({ plan: { name: 'x', days: [] } }).plan, null)
+  assert.equal(hydrate({ plan: { days: Array.from({ length: 7 }, emptyDay) } }).plan.days.length, 7)
+  assert.equal(hydrate({ active: { name: 'x' } }).active, null)
+  const { active } = hydrate({ active: { focus: 9, items: [{ ex: 'squat', sets: [] }] } })
+  assert.equal(active.focus, 0)
+  assert.deepEqual(active.items[0].hint, {})
 })

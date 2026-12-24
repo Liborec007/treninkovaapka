@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { Component, useEffect, useState } from 'react'
 import { clock } from '@/lib/dates.js'
 import { exerciseMap, fallbackExercise } from '@/lib/exercises.js'
 import { native } from '@/lib/native.js'
@@ -27,6 +27,25 @@ const TABS = [['', 'home', 'Domů'], ['plan', 'plan', 'Plán'], null, ['pokrok',
 function Running({ active }) {
   const now = useNow(1000)
   return <a className="running" href="#/trenink"><Icon name="timer" />Trénink běží<span className="num">{clock((now - active.start) / 1000)}</span><Icon name="right" size={18} /></a>
+}
+
+// Když se obrazovka rozbije, zbytek appky funguje dál a data zůstávají v telefonu
+class Guard extends Component {
+  state = { broken: false }
+  static getDerivedStateFromError = () => ({ broken: true })
+  componentDidUpdate(prev) {
+    if (this.state.broken && prev.at !== this.props.at) this.setState({ broken: false })
+  }
+  render() {
+    if (!this.state.broken) return this.props.children
+    return (
+      <main className="screen bare">
+        <h1>Tady se něco pokazilo</h1>
+        <p className="muted" style={{ margin: '10px 0 22px' }}>Tréninky máš dál uložené v telefonu.</p>
+        <button className="btn primary" onClick={() => { location.hash = '#/'; location.reload() }}>Načíst appku znovu</button>
+      </main>
+    )
+  }
 }
 
 let askedForAlarm = false
@@ -119,7 +138,7 @@ function Shell() {
           ))}
         </nav>
       )}
-      {screen()}
+      <Guard at={hash}>{screen()}</Guard>
       {!full && s.active && <Running active={s.active} />}
       <StartSheet open={start} onClose={() => setStart(false)} onCardio={setCardio} />
       <CardioSheet open={!!cardio} onClose={() => setCardio(null)} init={cardio} />
@@ -135,5 +154,5 @@ export default function App() {
     globalThis.treninkovaAppka = { posli: sendToBox }
     if (!native() && 'serviceWorker' in navigator && process.env.NODE_ENV === 'production') navigator.serviceWorker.register('/sw.js').catch(() => {})
   }, [])
-  return ready ? <Shell /> : <div className="boot"><Mark size={72} /><span className="sr">Načítám appku</span></div>
+  return ready ? <Guard><Shell /></Guard> : <div className="boot"><Mark size={72} /><span className="sr">Načítám appku</span></div>
 }
