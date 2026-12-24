@@ -1,0 +1,31 @@
+OK   nová schránka se 42 aktivitami
+       GET 404 642 ms | PUT 204 876 ms
+OK   hned nato přidat další (1.)
+       GET 200 315 ms "cf516c16074ac1b962177782f3d49081" | PUT 204 627 ms
+OK   hned nato přidat další (2.)
+       GET 200 214 ms "5a7120c52209fc178b228fb7e9c9d15e" | PUT 204 531 ms
+OK   hned nato přidat další (3.)
+       GET 200 228 ms "69a7caec5198798ed11b7084c3bf5320" | PUT 204 610 ms
+OK   hned nato přidat další (4.)
+       GET 200 317 ms "3897f78fc0bf8276feb9f446ee4fc9cb" | PUT 204 499 ms
+OK   hned nato přidat další (5.)
+       GET 200 211 ms "f55fea57d6c5558bf1868256e7fabb07" | PUT 204 757 ms
+OK   přečíst zpátky
+       GET 200 214 ms "6b485f88c2051956fdd913c6c20befa9"
+OK   smazat
+       DELETE 204 731 ms | GET 404 273 ms
+OK   hned po smazání poslat znovu
+       GET 404 201 ms | PUT 204 542 ms
+OK   záloha 300 kB
+       PUT 204 2603 ms
+OK   záloha 300 kB, změna 1.
+       GET 200 257 ms "1167e2f3587ee8172a9966a854b2aff1" | PUT 204 1921 ms
+OK   záloha 300 kB, změna 2.
+       GET 200 221 ms "379441325e2890057a69d17ed5ba61ab" | PUT 204 1691 ms
+OK   záloha 300 kB, změna 3.
+       GET 200 241 ms "fa13a41ec51ffd4f90a918007411ff6d" | PUT 204 1851 ms
+OK   záloha 300 kB, změna 4.
+       GET 200 219 ms "2260ffb427b21ac7ee14432568639ace" | PUT 204 1703 ms
+OK   server dosáhne na Garmin
+       GET 200 526 ms
+vše v pořádku
