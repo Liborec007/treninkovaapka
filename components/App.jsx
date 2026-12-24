@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { clock } from '@/lib/dates.js'
+import { exerciseMap, fallbackExercise } from '@/lib/exercises.js'
+import { native } from '@/lib/native.js'
 import { useStore } from '@/lib/store.js'
 import { startSync } from '@/lib/sync.js'
 import { Hosts, Icon, Logo, Mark, useHash, useNow } from './ui.jsx'
@@ -29,6 +31,7 @@ function useTheme(mode) {
       const light = mode === 'light' || (mode === 'auto' && mq.matches)
       document.documentElement.dataset.theme = light ? 'light' : 'dark'
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f2f5f3' : '#0a0a0f')
+      native()?.theme(light)
     }
     apply()
     mq.addEventListener('change', apply)
@@ -47,6 +50,14 @@ function Shell() {
   useEffect(() => startSync(), [])
   useEffect(() => { window.scrollTo(0, 0) }, [tab, path[0] === 'upravit' ? 'upravit' : tab === 'zaznam' ? path[0] : ''])
   useEffect(() => { if (s.sessions.length || s.active) navigator.storage?.persist?.() }, [s.sessions.length > 0, !!s.active])
+
+  // Konec pauzy ohlásí telefon sám, i když je appka na pozadí nebo zhasne displej
+  const restEnd = s.active?.restEnd
+  useEffect(() => {
+    if (!native()) return
+    const it = s.active?.items[s.active.focus]
+    native().restAlarm(s.settings.alarm ? restEnd : null, it ? `Na řadě je ${(exerciseMap(s.custom)[it.ex] || fallbackExercise(it.ex)).n}` : '')
+  }, [restEnd, s.settings.alarm])
 
   if (!s.onboarded) return <><Onboarding /><Hosts /></>
 
@@ -86,7 +97,7 @@ export default function App() {
   const [ready, setReady] = useState(false)
   useEffect(() => {
     setReady(true)
-    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') navigator.serviceWorker.register('/sw.js').catch(() => {})
+    if (!native() && 'serviceWorker' in navigator && process.env.NODE_ENV === 'production') navigator.serviceWorker.register('/sw.js').catch(() => {})
   }, [])
   return ready ? <Shell /> : <div className="boot"><Mark size={72} /><span className="sr">Načítám appku</span></div>
 }

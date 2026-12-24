@@ -4,6 +4,7 @@ import { exerciseMap, fallbackExercise } from '@/lib/exercises.js'
 import { bestSet, exerciseHistory } from '@/lib/engine.js'
 import { clock, countdown } from '@/lib/dates.js'
 import { count, num, setText, targetText } from '@/lib/format.js'
+import { buzz, native } from '@/lib/native.js'
 import { buildItem, discardWorkout, finishWorkout, patchActive, useStore } from '@/lib/store.js'
 import { ask, go, Icon, Ramp, rampColor, Sheet, Stepper, toast, useNow } from './ui.jsx'
 import { ExerciseInfo, ExercisePicker, PhotoFinder } from './exercises.jsx'
@@ -77,7 +78,7 @@ function RestDock({ active, settings, label }) {
     // Signál jen když pauza skončila teď, ne při návratu do appky po delší době
     if (Date.now() - active.restEnd < 3000) {
       if (settings.sound) beep()
-      if (settings.vibrate) navigator.vibrate?.([200, 100, 200])
+      if (settings.vibrate) buzz('end')
     }
     const t = setTimeout(() => patchActive((a) => { a.restEnd = null }), 6000)
     return () => clearTimeout(t)
@@ -165,7 +166,9 @@ export default function Workout() {
 
   // Displej zůstane při tréninku rozsvícený
   useEffect(() => {
-    if (!s.settings.awake || !navigator.wakeLock) return
+    if (!s.settings.awake) return
+    if (native()) { native().awake(true); return () => native().awake(false) }
+    if (!navigator.wakeLock) return
     let lock = null
     let off = false
     const get = () => document.visibilityState === 'visible' && navigator.wakeLock.request('screen').then((l) => (off ? l.release() : (lock = l))).catch(() => {})
@@ -206,7 +209,7 @@ export default function Workout() {
       d.restTotal = step.rest
       d.restEnd = step.rest > 0 ? Date.now() + step.rest * 1000 : null
     })
-    if (s.settings.vibrate) navigator.vibrate?.(30)
+    if (s.settings.vibrate) buzz('tap')
     if (past.length && (set.kg > (soFar.kg || 0) || (set.kg === (soFar.kg || 0) && set.n > soFar.n && ex.t !== 'w'))) toast(`Nový rekord: ${setText(ex, set)}`, { kind: 'record', icon: 'trophy' })
   }
 

@@ -33,6 +33,6 @@ npm test
 Bez Vercelu se účty zapnou proměnnou `SYNC_MEMORY=1` (data zmizí po restartu). Na Vercelu je potřeba:
 
 - **Blob** úložiště s přístupem Private připojené k projektu (účty a zálohy)
-- **AI Gateway** (AI kouč); model jde změnit proměnnou `AI_MODEL`
+- **AI Gateway** s platební kartou na účtu (AI kouč a poznání stroje). Na bezplatném kreditu jede `openai/gpt-5.2`, na koupeném `anthropic/claude-haiku-5.5`; jiný model nastaví proměnná `AI_MODEL`
 
 Každý push do větve `main` se sám nasadí na web.

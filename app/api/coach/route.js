@@ -2,11 +2,10 @@ import { generateText, Output } from 'ai'
 import { z } from 'zod'
 import { EXERCISES, EX, MUSCLES } from '@/lib/exercises.js'
 import { cors, foreignOrigin, preflight, tooMany } from '@/lib/server/limit.js'
+import { withModel } from '@/lib/server/models.js'
 
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'
-
-const MODEL = process.env.AI_MODEL || 'anthropic/claude-haiku-5.5'
 
 const GOALS = { strength: 'síla', muscle: 'nabrat svaly', fat: 'zhubnout', fitness: 'kondice' }
 const LEVELS = { beginner: 'začátečník', intermediate: 'středně pokročilý', advanced: 'pokročilý' }
@@ -90,17 +89,12 @@ function cleanPlan(out, form) {
   return filled === new Set(form.days).size ? { name: String(out.name).slice(0, 40), why: String(out.why).slice(0, 400), days } : null
 }
 
-const ask = (schema, prompt, maxOutputTokens) =>
-  generateText({
-    model: MODEL,
-    instructions: RULES,
-    prompt,
-    output: Output.object({ schema }),
-    maxOutputTokens,
-    reasoning: 'none',
-    maxRetries: 1,
-    timeout: 45_000,
-  }).then((r) => r.output)
+const generate = (schema, options) =>
+  withModel((model) =>
+    generateText({ model, instructions: RULES, output: Output.object({ schema }), reasoning: 'none', maxRetries: 1, timeout: 45_000, ...options })
+  ).then((r) => r.output)
+
+const ask = (schema, prompt, maxOutputTokens) => generate(schema, { prompt, maxOutputTokens })
 
 async function plan(form) {
   const list = EXERCISES.filter((e) => e.env.includes(form.env))
@@ -135,9 +129,7 @@ async function photo({ image, env }) {
   const list = EXERCISES.filter((e) => e.eq !== 'bw' || e.env.includes(env))
     .map((e) => `${e.id} | ${e.n} | ${e.en} | ${MUSCLES[e.m]}`)
     .join('\n')
-  const { output } = await generateText({
-    model: MODEL,
-    instructions: RULES,
+  const output = await generate(PhotoOut, {
     messages: [
       {
         role: 'user',
@@ -156,11 +148,7 @@ ${list}`,
         ],
       },
     ],
-    output: Output.object({ schema: PhotoOut }),
     maxOutputTokens: 600,
-    reasoning: 'none',
-    maxRetries: 1,
-    timeout: 40_000,
   })
   const seen = new Set()
   return {

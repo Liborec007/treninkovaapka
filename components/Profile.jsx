@@ -5,6 +5,7 @@ import { weeklyGoals } from '@/lib/engine.js'
 import { exportWorkbook, parseImport, templateWorkbook } from '@/lib/exchange.js'
 import { dayKey, fmtMinutes } from '@/lib/dates.js'
 import { count, num, tons } from '@/lib/format.js'
+import { canBuzz, native, SITE } from '@/lib/native.js'
 import { importSessions, isSaveFailed, resetAll, saveProfile, saveSettings, useStore } from '@/lib/store.js'
 import { ask, go, Icon, NumInput, Seg, Sheet, toast, Toggle } from './ui.jsx'
 import { AccountPanel } from './Account.jsx'
@@ -12,6 +13,7 @@ import { InstallHelp, useInstall } from './Install.jsx'
 import { GOALS, LEVELS } from './Plan.jsx'
 
 async function saveFile(bytes, name) {
+  if (native()) return native().saveFile(bytes, name)
   const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
   const file = new File([bytes], name, { type })
   // V appce na ploše iPhonu stahování nejde, tak se nabídne systémové sdílení
@@ -99,7 +101,8 @@ export default function Profile() {
             <div className="field"><span>Pauza mezi sériemi</span><Seg label="Pauza" value={set.rest} options={[[60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']]} onChange={(rest) => saveSettings({ rest })} /><small>Platí u cviků, které nemají v plánu vlastní pauzu.</small></div>
             <div className="rows" style={{ marginTop: 10 }}>
               <Toggle checked={set.sound} onChange={(sound) => saveSettings({ sound })}>Zvuk na konci pauzy</Toggle>
-              <Toggle checked={set.vibrate} onChange={(vibrate) => saveSettings({ vibrate })}>Vibrace</Toggle>
+              {canBuzz() && <Toggle checked={set.vibrate} onChange={(vibrate) => saveSettings({ vibrate })}>Vibrace</Toggle>}
+              {native() && <Toggle checked={set.alarm} onChange={async (alarm) => { if (alarm && !(await native().allowAlarm())) return toast('Povol appce upozornění v nastavení telefonu', { ms: 5000 }); saveSettings({ alarm }) }}>Upozornit na konec pauzy i se zhasnutým displejem</Toggle>}
               <Toggle checked={set.awake} onChange={(awake) => saveSettings({ awake })}>Nechat displej rozsvícený</Toggle>
             </div>
           </section>
@@ -114,7 +117,7 @@ export default function Profile() {
               <li><button className="row" style={{ color: 'var(--bad)' }} onClick={erase}><Icon name="trash" /><span className="grow">Smazat data z telefonu</span></button></li>
             </ul>
           </section>
-          <p className="muted small" style={{ marginTop: 26 }}>Appka nenahrazuje lékaře ani trenéra. Když tě při cviku něco bolí, přestaň a poraď se. <a href="/soukromi">Soukromí a podmínky</a></p>
+          <p className="muted small" style={{ marginTop: 26 }}>Appka nenahrazuje lékaře ani trenéra. Když tě při cviku něco bolí, přestaň a poraď se. <a href={`${SITE}/soukromi`} target={SITE ? '_blank' : undefined} rel="noopener">Soukromí a podmínky</a></p>
         </div>
       </div>
       <InstallHelp open={help} onClose={() => setHelp(false)} ios={!!install.env?.ios} />

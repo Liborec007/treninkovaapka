@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { native } from '@/lib/native.js'
 import { dismiss, useStore } from '@/lib/store.js'
 import { Icon, Sheet } from './ui.jsx'
 
@@ -18,7 +19,7 @@ export function useInstall() {
     subs.add(f)
     const ua = navigator.userAgent
     const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
-    setEnv({ installed: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !!window.Capacitor, ios, android: /Android/.test(ua) })
+    setEnv({ installed: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !!native(), ios, android: /Android/.test(ua) })
     return () => subs.delete(f)
   }, [])
   return { env, canPrompt: !!promptEvent, prompt: async () => { await promptEvent?.prompt(); promptEvent = null; tick((n) => n + 1) } }
@@ -31,7 +32,7 @@ export function InstallHelp({ open, onClose, ios }) {
   return (
     <Sheet open={open} onClose={onClose} title={ios ? 'Appka na ploše iPhonu' : 'Appka na ploše telefonu'}>
       <ol className="list">{steps.map(([icon, a, b]) => <li key={a} className="row"><span className="badge-icon"><Icon name={icon} /></span><span className="grow"><b>{a}</b><small>{b}</small></span></li>)}</ol>
-      <p className="note" style={{ marginTop: 14 }}>Z plochy běží přes celou obrazovku a funguje i bez signálu.</p>
+      <p className="note" style={{ marginTop: 14 }}>Z plochy běží přes celou obrazovku a funguje i bez signálu.{ios ? ' iPhone jí dá vlastní úložiště, takže se v ní znovu přihlas ke svému účtu. Bez účtu by začínala prázdná.' : ''}</p>
     </Sheet>
   )
 }

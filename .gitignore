@@ -3,3 +3,5 @@ node_modules
 .env*
 .vercel
 *.log
+mobile/node_modules
+mobile/www
