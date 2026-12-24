@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { garminType, mergeActivities, mergeParcel, mergeVo2, toSession } from '../lib/garmin.js'
+import { garminType, mergeActivities, mergeParcel, mergeVo2, readParcel, toSession } from '../lib/garmin.js'
 import { suggest } from '../lib/engine.js'
 import { EX } from '../lib/exercises.js'
 
@@ -73,4 +73,14 @@ test('sauna není trénink a túra zapsaná jako běh je túra', () => {
   assert.equal(toSession({ id: 5, t: 'other', n: 'Sauna 3× 12 min', s: '2026-11-28 13:20:00', d: 3600 }), null)
   assert.equal(toSession({ id: 6, t: 'breathwork', n: 'Odpočinek', s: '2026-11-10 10:45:36', d: 367 }), null)
   assert.equal(toSession({ ...run, n: 'Ostravice Horská turistika' }).cardio.type, 'walk')
+})
+
+test('vložená data se nejdřív zkontrolují', () => {
+  const ok = readParcel(JSON.stringify({ activities: [run, { id: 9, t: 'other', n: 'Sauna', s: '2026-12-20 12:00:00', d: 900 }], advice: { date: '2026-12-25', text: 'Dnes lehce' } }))
+  assert.equal(ok.parcel.activities.length, 1)
+  assert.equal(ok.skipped, 1)
+  assert.match(readParcel('{activities:').error, /JSON/)
+  assert.match(readParcel('{}').error, /nic není/)
+  assert.match(readParcel('{"activities":[{"id":1,"s":"včera"}]}').error, /začátek/)
+  assert.match(readParcel('{"zones":{"z":[1,2],"max":190}}').error, /pět/)
 })

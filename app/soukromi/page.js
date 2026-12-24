@@ -16,6 +16,9 @@ export default function Privacy() {
       <p>Tréninky, plán, tělesná váha a nastavení se ukládají i na server, aby byly po ruce i na jiném zařízení. Zašifrují se už v telefonu klíčem, který se odemyká tvým heslem. Server heslo nezná. E-mail si ukládáme jen jako otisk, ze kterého ho neumíme přečíst, takže ti ani nemůžeme psát.</p>
       <p style={{ marginTop: 10 }}>Účet i data na serveru smažeš v appce: Profil, Smazat účet.</p>
 
+      <H>Data z hodinek</H>
+      <p>Když si napojíš Garmin, přijdou do appky aktivity, tepové zóny, VO2max a případně rada na daný den. Cestou leží v zašifrované schránce na serveru, klíč k ní je kód, který máš jen ty. Appka si je vyzvedne a schránku smaže. Napojení vypneš v profilu.</p>
+
       <H>AI kouč</H>
       <p>Když si vyžádáš plán, rozbor nebo poznání stroje z fotky, pošle se zadání modelu umělé inteligence přes službu Vercel AI Gateway. U rozboru jdou jen čísla z tréninků, bez jména, e-mailu a poznámek. U plánu tvoje zadání včetně poznámky, kterou k němu napíšeš. U fotky jen ta fotka. Nic z toho si na serveru neukládáme. AI se může splést, proto její rady ber jako návrh.</p>
 

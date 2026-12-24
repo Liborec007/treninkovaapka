@@ -1,3 +1,3 @@
 export default function robots() {
-  return { rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/nahled'] }, sitemap: 'https://www.treninkovaapka.cz/sitemap.xml' }
+  return { rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/nahled', '/pomocnik'] }, sitemap: 'https://www.treninkovaapka.cz/sitemap.xml' }
 }

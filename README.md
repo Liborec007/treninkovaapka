@@ -56,4 +56,6 @@ await treninkovaAppka.posli('KÓD', {
 })
 ```
 
+Pomocník, který umí jen vyplnit stránku v prohlížeči, vloží stejná data na adrese `/pomocnik` (kód a JSON).
+
 `t` je typ z Garminu, `s` místní čas začátku, `d` sekundy, `m` metry, `up` nastoupané metry. Nová schránka se v appce napojí odkazem `/app#/garmin/KÓD`.
