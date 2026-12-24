@@ -11,8 +11,9 @@ import { ExerciseChart, ExerciseInfo } from './exercises.jsx'
 import { cardioDetail } from './cardio.jsx'
 
 function Weeks({ sessions, map, today }) {
-  const [metric, setMetric] = useState('volume')
+  const [picked, setMetric] = useState(null)
   const weeks = useMemo(() => Array.from({ length: 10 }, (_, i) => weekSummary(sessions, map, addDays(today, -7 * (9 - i)))), [sessions, map, today])
+  const metric = picked || (weeks.some((w) => w.volume > 0) ? 'volume' : 'sec')
   const m = { volume: [(w) => w.volume, tons], sec: [(w) => Math.round(w.sec / 60), fmtMinutes], km: [(w) => Math.round(w.km * 10) / 10, (v) => `${num(v, 1)} km`] }
   const options = [['volume', 'Objem'], ['sec', 'Čas'], ...(weeks.some((w) => w.km > 0) ? [['km', 'Kilometry']] : [])]
   return (
@@ -48,13 +49,30 @@ function Body({ s, today }) {
   )
 }
 
+// VO2max z hodinek a cíl na závod
+function Vo2({ list }) {
+  if (!list.length) return null
+  const last = list.at(-1)
+  const diff = last.v - list[0].v
+  return (
+    <section className="block">
+      <div className="block-h"><h2>VO2max</h2><span className="muted small">{fmtDateYear(last.date)}</span></div>
+      <div className="stats" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 14 }}>
+        <div className="stat"><b>{num(last.v, 1)}</b><span>podle hodinek</span></div>
+        {list.length > 1 && <div className="stat"><b>{diff >= 0 ? '+' : '−'}{num(Math.abs(diff), 1)}</b><span>od {fmtDateYear(list[0].date)}</span></div>}
+      </div>
+      {list.length > 1 && <LineChart title="VO2max" height={160} points={list.map((x) => ({ x: new Date(x.date).getTime(), y: x.v, label: fmtDateYear(x.date) }))} />}
+    </section>
+  )
+}
+
 export function SessionRow({ x, map }) {
   const strength = x.kind === 'strength'
   const v = strength ? sessionVolume(x, map) : 0
   return (
     <button className="row" onClick={() => go(`zaznam/${x.id}`)}>
       <span className={`badge-icon ${strength ? 'ok' : 'blue'}`}><Icon name={strength ? 'dumbbell' : CARDIO[x.cardio.type]?.icon || 'run'} /></span>
-      <span className="grow"><b>{x.name}</b><small>{strength ? [x.dur ? fmtMinutes(x.dur / 60) : null, count(sessionSets(x), 'série', 'série', 'sérií'), v ? tons(v) : null].filter(Boolean).join(', ') : cardioDetail(x.cardio)}</small></span>
+      <span className="grow"><b>{x.name}</b><small>{strength ? [x.dur ? fmtMinutes(x.dur / 60) : null, sessionSets(x) ? count(sessionSets(x), 'série', 'série', 'sérií') : null, v ? tons(v) : null, !v && x.hr ? `tep ${x.hr}` : null].filter(Boolean).join(', ') : cardioDetail(x.cardio)}</small></span>
       <span className="end muted small">{relativeDay(x.date)}</span>
     </button>
   )
@@ -86,6 +104,7 @@ export default function Progress({ path }) {
 
   const minutes = sessions.reduce((a, x) => a + (x.dur || 0), 0) / 60
   const volume = sessions.reduce((a, x) => a + sessionVolume(x, map), 0)
+  const km = sessions.reduce((a, x) => a + (x.cardio?.km || 0), 0)
   const history = [...sessions].reverse()
   const months = history.slice(0, shown).reduce((m, x) => { const k = fmtMonth(x.date); (m[k] ||= []).push(x); return m }, {})
 
@@ -94,8 +113,9 @@ export default function Progress({ path }) {
       <header><h1>Pokrok</h1></header>
       <div className="stats">
         <div className="stat"><b>{num(sessions.length)}</b><span>{plural(sessions.length, 'trénink', 'tréninky', 'tréninků')} celkem</span></div>
-        <div className="stat"><b>{minutes < 600 ? fmtMinutes(minutes) : `${num(minutes / 60, 0)} h`}</b><span>odcvičeno</span></div>
-        <div className="stat"><b>{volume < 1e5 ? tons(volume) : `${num(volume / 1000, 0)} t`}</b><span>zvednuto</span></div>
+        <div className="stat"><b>{minutes < 100 ? fmtMinutes(minutes) : `${num(minutes / 60, minutes < 600 ? 1 : 0)} h`}</b><span>odcvičeno</span></div>
+        {volume > 0 || !km ? <div className="stat"><b>{volume < 1e5 ? tons(volume) : `${num(volume / 1000, 0)} t`}</b><span>zvednuto</span></div>
+          : <div className="stat"><b>{num(km, 0)} km</b><span>v nohách</span></div>}
       </div>
       <div className="cols">
         <div>
@@ -109,6 +129,7 @@ export default function Progress({ path }) {
             </section>
           )}
           <Weeks sessions={sessions} map={map} today={today} />
+          <Vo2 list={s.vo2.filter((x) => !x.deleted)} />
           <Body s={s} today={today} />
         </div>
         <div>

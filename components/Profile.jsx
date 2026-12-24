@@ -6,11 +6,13 @@ import { exportWorkbook, parseImport, templateWorkbook } from '@/lib/exchange.js
 import { dayKey, fmtMinutes } from '@/lib/dates.js'
 import { count, num, tons } from '@/lib/format.js'
 import { canBuzz, native, SITE } from '@/lib/native.js'
-import { importSessions, isSaveFailed, resetAll, saveProfile, saveSettings, useStore } from '@/lib/store.js'
+import { importSessions, isSaveFailed, resetAll, saveProfile, saveSettings, usePlan, useStore } from '@/lib/store.js'
 import { ask, go, Icon, NumInput, Seg, Sheet, toast, Toggle } from './ui.jsx'
 import { AccountPanel } from './Account.jsx'
 import { InstallHelp, useInstall } from './Install.jsx'
 import { GOALS, LEVELS } from './Plan.jsx'
+import { GarminPanel } from './Garmin.jsx'
+import { MaxHr } from './Race.jsx'
 
 async function saveFile(bytes, name) {
   if (native()) return native().saveFile(bytes, name)
@@ -65,7 +67,8 @@ export default function Profile() {
   const [help, setHelp] = useState(false)
   const install = useInstall()
   const set = s.settings
-  const auto = weeklyGoals({ ...s, settings: { ...set, goals: {} } }, map)
+  const plan = usePlan(dayKey())
+  const auto = weeklyGoals({ ...s, plan, settings: { ...set, goals: {} } }, map)
   const goal = (k, v) => saveSettings({ goals: { ...set.goals, [k]: v || null } })
   const erase = async () => {
     if (await ask({ title: 'Smazat všechno z telefonu?', text: s.sync ? 'V účtu data zůstanou, odhlásíš se a appka začne od začátku.' : 'Tréninky, plán i rekordy zmizí natrvalo. Nejsou nikde jinde uložené.', yes: 'Smazat všechno', danger: true })) { resetAll(); go('') }
@@ -77,12 +80,14 @@ export default function Profile() {
       <div className="cols">
         <div>
           <section className="block" style={{ marginTop: 0 }}><h2>Účet</h2><AccountPanel /></section>
+          <GarminPanel />
           <section className="block">
             <h2>O tobě</h2>
             <label className="field"><span>Jméno</span><input className="input" defaultValue={s.profile.name} key={s.profile.name} maxLength={40} autoComplete="given-name" placeholder="Nepovinné" onBlur={(e) => e.target.value.trim() !== s.profile.name && saveProfile({ name: e.target.value.trim() })} /></label>
             <div className="field"><span>Cíl</span><div className="chips">{GOALS.map(([k, v]) => <button key={k} className="chip" aria-pressed={s.profile.goal === k} onClick={() => saveProfile({ goal: k })}>{v}</button>)}</div></div>
             <div className="field"><span>Zkušenosti</span><Seg label="Zkušenosti" value={s.profile.level} options={LEVELS} onChange={(level) => saveProfile({ level })} /></div>
             <div className="field"><span>Kde nejčastěji trénuješ</span><Seg label="Prostředí" value={s.profile.env} options={Object.entries(ENVS).map(([k, v]) => [k, v.name])} onChange={(env) => saveProfile({ env })} /></div>
+            <MaxHr />
           </section>
           <section className="block">
             <h2>Týdenní cíle</h2>

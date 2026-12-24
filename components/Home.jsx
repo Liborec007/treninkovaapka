@@ -5,12 +5,13 @@ import { coachTips, dayMinutes, liveSessions, personalRecords, suggest, exercise
 import { RECOVERY } from '@/lib/cardio.js'
 import { DAYS, dow, fmtDateLong, fmtMinutes } from '@/lib/dates.js'
 import { count, num, setText, tons } from '@/lib/format.js'
-import { dismiss, useStore } from '@/lib/store.js'
+import { dismiss, usePlan, useStore } from '@/lib/store.js'
 import { go, Icon, Logo, Ramp, useToday } from './ui.jsx'
 import { begin } from './Start.jsx'
 import { cardioDetail } from './cardio.jsx'
 import { CoachReview } from './Summary.jsx'
 import { InstallCard } from './Install.jsx'
+import { RaceLine, Zones } from './Race.jsx'
 
 const TIP_ICON = { up: ['arrowUp', 'up'], variant: ['arrowUp', 'up'], down: ['arrowDown', 'bad'], back: ['arrowDown', ''], good: ['check', 'ok'], rest: ['moon', 'blue'], muscle: ['info', ''] }
 
@@ -30,7 +31,7 @@ function Today({ s, map, today, onCardio, onStart }) {
           <div>
             <p className="when">{when}</p>
             <h2>{x.name}: hotovo</h2>
-            <p className="muted">{x.kind === 'cardio' ? cardioDetail(x.cardio) : [x.dur ? fmtMinutes(x.dur / 60) : null, sessionVolume(x, map) ? tons(sessionVolume(x, map)) : null].filter(Boolean).join(', ')}</p>
+            <p className="muted">{x.kind === 'cardio' ? cardioDetail(x.cardio) : [x.dur ? fmtMinutes(x.dur / 60) : null, sessionVolume(x, map) ? tons(sessionVolume(x, map)) : null, x.hr ? `tep ${x.hr}` : null].filter(Boolean).join(', ')}</p>
           </div>
           <Ramp total={5} done={5} />
         </div>
@@ -66,6 +67,7 @@ function Today({ s, map, today, onCardio, onStart }) {
         <p className="when">{when}</p>
         <h2>{day.name}</h2>
         <p className="muted">asi {day.cardio.min} min. {day.cardio.note}</p>
+        <Zones text={day.cardio.note} />
         <button className="btn primary wide" onClick={() => onCardio({ ...day.cardio, name: day.name, plan: day.cardio.note })}>Zapsat po doběhnutí</button>
       </section>
     )
@@ -117,8 +119,10 @@ const Goal = ({ label, value, target, show }) => {
 }
 
 export default function Home({ onCardio, onStart }) {
-  const s = useStore()
+  const store = useStore()
   const today = useToday()
+  const plan = usePlan(today)
+  const s = useMemo(() => ({ ...store, plan }), [store, plan])
   const map = useMemo(() => exerciseMap(s.custom), [s.custom])
   const week = useMemo(() => weekSummary(s.sessions, map, today), [s.sessions, map, today])
   const goals = useMemo(() => weeklyGoals(s, map, today), [s, map, today])
@@ -135,7 +139,9 @@ export default function Home({ onCardio, onStart }) {
       </header>
       <div className="cols">
         <div>
+          {plan?.race && plan.race.date >= today && <RaceLine plan={plan} today={today} />}
           <Today s={s} map={map} today={today} onCardio={onCardio} onStart={onStart} />
+          {s.advice?.date === today && <p className="note advice"><b>{s.advice.title || 'Rada na dnes z hodinek'}</b>{s.advice.text}</p>}
           <InstallCard />
           <section className="block">
             <div className="block-h"><h2>Tento týden</h2></div>

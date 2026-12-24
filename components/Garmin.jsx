@@ -1,0 +1,106 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { checkBox, emptyBox, openBox } from '@/lib/box.js'
+import { toSession } from '@/lib/garmin.js'
+import { count, num } from '@/lib/format.js'
+import { fmtDateYear } from '@/lib/dates.js'
+import { saveSettings, takeDelivery, useStore } from '@/lib/store.js'
+import { ask, go, Icon, toast, Toggle } from './ui.jsx'
+
+const ERRORS = {
+  code: 'Tenhle kód nesedí. Má 20 znaků, zkontroluj ho prosím.',
+  empty: 'Tady teď nic nečeká. Buď už je to v appce, nebo data ještě nedorazila.',
+  offline: 'Nejde se připojit. Zkontroluj internet a zkus to znovu.',
+  server: 'Server teď neodpovídá. Zkus to za chvíli.',
+}
+
+export default function Garmin({ path }) {
+  const s = useStore()
+  const [code, setCode] = useState('')
+  const [box, setBox] = useState(path[0] ? { loading: true } : null)
+  const [plan, setPlan] = useState(true)
+  const load = async (c) => { setBox({ loading: true }); setBox(await openBox(c)) }
+  useEffect(() => { if (path[0]) load(path[0]); else setBox(null) }, [path[0]])
+
+  const d = box?.data
+  const list = (d?.activities || []).map(toSession).filter(Boolean).sort((a, b) => a.start - b.start)
+  const runs = list.filter((x) => ['run', 'treadmill'].includes(x.cardio?.type))
+  const gym = list.filter((x) => x.kind === 'strength')
+  const rest = list.length - runs.length - gym.length
+  const already = box?.error === 'empty' && s.settings.box === box.code
+
+  const accept = async () => {
+    const r = takeDelivery(d, { plan: plan && !!d.race, box: box.code })
+    emptyBox(box.code)
+    toast(r.added || r.paired ? `Přidáno: ${count(r.added + r.paired, 'aktivita', 'aktivity', 'aktivit')}` : 'Garmin je napojený', { icon: 'check', ms: 5000 })
+    go(plan && d.race ? 'plan' : 'pokrok')
+  }
+
+  return (
+    <main className="screen bare">
+      <header>
+        <button className="icon-btn" onClick={() => go('')} aria-label="Zpět" style={{ marginLeft: -10 }}><Icon name="left" /></button>
+        <h1 style={{ flex: 1, fontSize: 25 }}>{d?.who ? `Garmin: ${d.who}` : 'Garmin'}</h1>
+      </header>
+      {box?.loading && <p className="muted"><i className="spin" style={{ display: 'inline-block', verticalAlign: '-4px', marginRight: 10 }} />Načítám data z hodinek…</p>}
+      {already && <p className="note">Garmin je napojený a všechno, co poslal, už v appce máš. <button className="link" style={{ marginLeft: 6 }} onClick={() => go('')}>Zavřít</button></p>}
+      {box?.error && !already && <p className="note bad" role="alert">{ERRORS[box.error]}</p>}
+      {(!box || box.error === 'code') && (
+        <form onSubmit={(e) => { e.preventDefault(); load(code) }}>
+          <label className="field"><span>Kód pro napojení</span><input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autoCapitalize="characters" autoComplete="off" /></label>
+          <button className="btn primary wide" style={{ marginTop: 16 }} disabled={!code.trim()}>Pokračovat</button>
+        </form>
+      )}
+      {d && (
+        <>
+          {list.length > 0 && (
+            <>
+              <p style={{ fontSize: 17 }}>{count(list.length, 'aktivita', 'aktivity', 'aktivit')} od {fmtDateYear(list[0].date)}. Co už v appce máš, to se nezdvojí, jen se doplní tep.</p>
+              <div className="stats" style={{ margin: '18px 0 6px' }}>
+                <div className="stat"><b>{num(runs.reduce((a, x) => a + (x.cardio.km || 0), 0), 0)} km</b><span>{count(runs.length, 'běh', 'běhy', 'běhů')}</span></div>
+                <div className="stat"><b>{gym.length}×</b><span>posilovna</span></div>
+                <div className="stat"><b>{rest}×</b><span>ostatní pohyb</span></div>
+              </div>
+            </>
+          )}
+          <ul className="list" style={{ margin: '10px 0' }}>
+            {d.zones?.z && <li className="row"><span className="badge-icon"><Icon name="timer" /></span><span className="grow"><b>Tepové zóny</b><small>Lehký běh {d.zones.z[1]}–{d.zones.z[2] - 1} tepů</small></span></li>}
+            {d.vo2?.length > 0 && <li className="row"><span className="badge-icon ok"><Icon name="arrowUp" /></span><span className="grow"><b>VO2max {num(d.vo2.at(-1).v, 1)}</b><small>S vývojem od {fmtDateYear(d.vo2[0].date)}</small></span></li>}
+          </ul>
+          {d.race && (
+            <div className="card-line">
+              <Toggle checked={plan} onChange={setPlan}><b style={{ display: 'block' }}>Nasadit přípravu: {d.race.name || 'závod'}</b><small className="muted">Závod {fmtDateYear(d.race.date)}.{s.plan ? ` Nahradí plán ${s.plan.name}, zapsané tréninky zůstanou.` : ''}</small></Toggle>
+            </div>
+          )}
+          <p className="muted small" style={{ marginTop: 16 }}>{s.sync?.email ? `Uloží se do účtu ${s.sync.email}.` : 'Nejsi v účtu, data zůstanou jen v tomhle zařízení.'} Další aktivity si appka vyzvedne sama.</p>
+          <button className="btn primary wide" style={{ marginTop: 14 }} onClick={accept}>Přidat do appky</button>
+          {!s.sync && <button className="btn wide" style={{ marginTop: 10 }} onClick={() => { sessionStorage.setItem('garmin', box.code); go('ucet/prihlasit') }}>Nejdřív se přihlásit</button>}
+        </>
+      )}
+    </main>
+  )
+}
+
+// Řádek v profilu, když už je napojeno
+export function GarminPanel() {
+  const s = useStore()
+  const [busy, setBusy] = useState(false)
+  if (!s.settings.box) return null
+  const at = s.settings.boxAt ? new Date(s.settings.boxAt) : null
+  const check = async () => {
+    setBusy(true)
+    const r = await checkBox(true)
+    setBusy(false)
+    toast(!r ? 'Teď se nejde připojit, zkus to za chvíli' : r.added + r.paired ? `Přidáno: ${count(r.added + r.paired, 'aktivita', 'aktivity', 'aktivit')}` : 'Nic nového', { icon: r ? 'check' : undefined })
+  }
+  const off = async () => {
+    if (await ask({ title: 'Odpojit Garmin?', text: 'Dosavadní aktivity v appce zůstanou, nové přestanou chodit.', yes: 'Odpojit', danger: true })) saveSettings({ box: null, boxAt: null })
+  }
+  return (
+    <section className="block">
+      <h2>Garmin</h2>
+      <p className="muted">Napojeno.{at ? ` Naposledy přišla data ${at.toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : ''}</p>
+      <div className="btn-row" style={{ marginTop: 12 }}><button className="btn s" onClick={check} disabled={busy}>{busy ? <i className="spin" /> : 'Zkontrolovat teď'}</button><button className="btn s" style={{ background: 'none', color: 'var(--t2)' }} onClick={off}>Odpojit</button></div>
+    </section>
+  )
+}

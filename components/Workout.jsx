@@ -5,6 +5,7 @@ import { bestSet, exerciseHistory } from '@/lib/engine.js'
 import { clock, countdown } from '@/lib/dates.js'
 import { count, num, setText, targetText } from '@/lib/format.js'
 import { buzz, native } from '@/lib/native.js'
+import { planAt } from '@/lib/race.js'
 import { buildItem, discardWorkout, finishWorkout, patchActive, useStore } from '@/lib/store.js'
 import { ask, go, Icon, Ramp, rampColor, Sheet, Stepper, toast, useNow } from './ui.jsx'
 import { ExerciseInfo, ExercisePicker, PhotoFinder } from './exercises.jsx'
@@ -214,7 +215,7 @@ export default function Workout() {
   }
 
   const addExercise = (ex) => {
-    const inPlan = s.plan?.days.flatMap((d) => d.items || []).find((it) => it.ex === ex.id)
+    const inPlan = planAt(s.plan)?.days.flatMap((d) => d.items || []).find((it) => it.ex === ex.id)
     const [sets, lo, hi] = DEFAULT_TARGET[ex.t]
     const item = buildItem(inPlan ? { ...inPlan, ss: null } : { ex: ex.id, sets, lo, hi, kg: ex.kg || 0 })
     patchActive((d) => { d.items.push(item); d.focus = d.items.length - 1 })

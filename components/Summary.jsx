@@ -4,7 +4,8 @@ import { ENVS, exerciseMap, fallbackExercise } from '@/lib/exercises.js'
 import { exerciseHistory, newRecords, sessionSets, sessionVolume, suggest } from '@/lib/engine.js'
 import { CARDIO } from '@/lib/cardio.js'
 import { COACH_ERRORS, requestReview } from '@/lib/coach.js'
-import { dayKey, fmtDateLong, fmtMinutes } from '@/lib/dates.js'
+import { addDays, dayKey, fmtDateLong, fmtMinutes } from '@/lib/dates.js'
+import { planAt } from '@/lib/race.js'
 import { num, setText, tons, unitOf } from '@/lib/format.js'
 import { deleteSession, saveCoach, saveSession, useStore } from '@/lib/store.js'
 import { ask, go, Icon, NumInput, Ramp, Sheet, toast } from './ui.jsx'
@@ -53,7 +54,7 @@ function EditSession({ session, map, onClose }) {
   const up = (fn) => setD((x) => { const y = structuredClone(x); fn(y); return y })
   const save = () => {
     const items = d.items.map((it) => ({ ...it, sets: it.sets.filter((x) => x.n > 0).map((x) => ({ kg: x.kg || 0, n: x.n })) })).filter((it) => it.sets.length)
-    if (!items.length) return toast('Nech v tréninku aspoň jednu sérii.')
+    if (!items.length && session.items.length) return toast('Nech v tréninku aspoň jednu sérii.')
     saveSession({ ...d, name: d.name.trim() || 'Trénink', items, start: d.date === session.date ? session.start : new Date(`${d.date}T12:00:00`).getTime() })
     onClose()
   }
@@ -98,7 +99,7 @@ export default function Summary({ id, fresh }) {
   const vol = strength ? sessionVolume(x, map) : 0
   const before = strength ? s.sessions.filter((y) => !y.deleted && y.kind === 'strength' && y.name === x.name && y.start < x.start).sort((a, b) => b.start - a.start)[0] : null
   const diff = before && sessionVolume(before, map) > 0 ? Math.round((vol / sessionVolume(before, map) - 1) * 100) : null
-  const targets = Object.fromEntries((s.plan?.days || []).flatMap((d) => d.items || []).map((it) => [it.ex, it]))
+  const targets = Object.fromEntries((planAt(s.plan, addDays(dayKey(), 7))?.days || []).flatMap((d) => d.items || []).map((it) => [it.ex, it]))
   const next = strength && fresh ? x.items.map((it) => {
     const ex = map[it.ex] || fallbackExercise(it.ex)
     const t = targets[it.ex] || { lo: it.lo || 8, hi: it.hi || 12, sets: it.sets.length }
@@ -126,8 +127,10 @@ export default function Summary({ id, fresh }) {
         {strength ? (
           <div className="stats">
             <div className="stat"><b>{x.dur ? fmtMinutes(x.dur / 60) : '–'}</b><span>čas</span></div>
-            <div className="stat"><b>{sessionSets(x)}</b><span>sérií</span></div>
-            <div className="stat"><b>{vol ? tons(vol) : '–'}</b><span>objem</span></div>
+            {x.items.length > 0 && <div className="stat"><b>{sessionSets(x)}</b><span>sérií</span></div>}
+            {x.items.length > 0 && <div className="stat"><b>{vol ? tons(vol) : '–'}</b><span>objem</span></div>}
+            {x.hr > 0 && <div className="stat"><b>{x.hr}</b><span>průměrný tep</span></div>}
+            {x.hrMax > 0 && !x.items.length && <div className="stat"><b>{x.hrMax}</b><span>nejvyšší tep</span></div>}
           </div>
         ) : <p style={{ marginTop: 14, fontSize: 18, fontWeight: 600 }}>{cardioDetail(x.cardio)}</p>}
         {diff !== null && diff !== 0 && <p style={{ marginTop: 14 }}>Objem {diff > 0 ? `o ${diff} % vyšší` : `o ${-diff} % nižší`} než minule.</p>}
@@ -157,7 +160,9 @@ export default function Summary({ id, fresh }) {
         </section>
       )}
 
-      {!fresh && strength && (
+      {x.src === 'garmin' && strength && <p className="note" style={{ marginTop: 22 }}>Zapsaly hodinky, proto tu nejsou cviky. Když příště spustíš trénink v appce, spojí se obojí dohromady.</p>}
+
+      {!fresh && strength && x.items.length > 0 && (
         <section className="block">
           <h2>Cviky</h2>
           <ul className="list">

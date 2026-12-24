@@ -1,7 +1,8 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { ENVS, exerciseMap } from '@/lib/exercises.js'
-import { DAYS_LONG, dow } from '@/lib/dates.js'
+import { addDays, DAYS_LONG, dow } from '@/lib/dates.js'
+import { planAt } from '@/lib/race.js'
 import { count } from '@/lib/format.js'
 import { buildItem, patchActive, startWorkout, useStore } from '@/lib/store.js'
 import { ask, go, Icon, Sheet, useToday } from './ui.jsx'
@@ -28,7 +29,7 @@ export function StartSheet({ open, onClose, onCardio }) {
   const [photo, setPhoto] = useState(false)
   const close = () => { setPhoto(false); onClose() }
   const start = (day, i) => { close(); day.kind === 'cardio' ? onCardio({ ...day.cardio, name: day.name, plan: day.cardio.note }) : begin(day, i, s.active) }
-  const order = s.plan ? Array.from({ length: 7 }, (_, k) => (dow(today) + k) % 7).filter((i) => s.plan.days[i].kind !== 'rest') : []
+  const order = s.plan ? Array.from({ length: 7 }, (_, k) => { const date = addDays(today, k); const i = dow(date); return [i, planAt(s.plan, date).days[i]] }).filter(([, d]) => d.kind !== 'rest') : []
 
   const fromPhoto = async (ex) => {
     close()
@@ -52,8 +53,7 @@ export function StartSheet({ open, onClose, onCardio }) {
             <>
               <h3 className="legend">Podle plánu</h3>
               <ul className="list">
-                {order.map((i) => {
-                  const d = s.plan.days[i]
+                {order.map(([i, d]) => {
                   return (
                     <li key={i}>
                       <button className="row" onClick={() => start(d, i)}>

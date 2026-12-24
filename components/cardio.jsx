@@ -7,7 +7,7 @@ import { num, pace } from '@/lib/format.js'
 import { Icon, NumInput, Sheet, toast } from './ui.jsx'
 
 export const cardioDetail = (c) =>
-  [`${num(c.min)} min`, c.km ? `${num(c.km)} km` : null, CARDIO[c.type]?.pace ? pace(c.min, c.km) : null, c.hr ? `tep ${c.hr}` : null, c.elev ? `+${num(c.elev)} m` : null].filter(Boolean).join(', ')
+  [`${num(c.min, 0)} min`, c.km ? `${num(c.km)} km` : null, CARDIO[c.type]?.pace ? pace(c.min, c.km) : null, c.hr ? `tep ${c.hr}` : null, c.elev ? `+${num(c.elev)} m` : null].filter(Boolean).join(', ')
 
 // init: { type, min, note, name } z plánu nebo rovnou uložený záznam (session)
 export function CardioSheet({ open, onClose, init, session }) {

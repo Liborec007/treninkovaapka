@@ -5,10 +5,13 @@ import { exerciseMap, fallbackExercise } from '@/lib/exercises.js'
 import { native } from '@/lib/native.js'
 import { useStore } from '@/lib/store.js'
 import { startSync } from '@/lib/sync.js'
-import { Hosts, Icon, Logo, Mark, useHash, useNow } from './ui.jsx'
+import { checkBox, sendToBox } from '@/lib/box.js'
+import { count } from '@/lib/format.js'
+import { go, Hosts, Icon, Logo, Mark, toast, useHash, useNow } from './ui.jsx'
 import { CardioSheet } from './cardio.jsx'
 import { StartSheet } from './Start.jsx'
 import AccountScreen from './Account.jsx'
+import Garmin from './Garmin.jsx'
 import Home from './Home.jsx'
 import Onboarding from './Onboarding.jsx'
 import Plan from './Plan.jsx'
@@ -48,6 +51,24 @@ function Shell() {
   useTheme(s.settings.theme)
 
   useEffect(() => startSync(), [])
+  // Nové aktivity z hodinek si appka vyzvedne při otevření
+  useEffect(() => {
+    if (!s.settings.box) return
+    const look = async () => {
+      if (document.visibilityState !== 'visible') return
+      const r = await checkBox()
+      if (r && r.added + r.paired) toast(`Z Garminu ${r.added + r.paired === 1 ? 'přibyla' : 'přibylo'}: ${count(r.added + r.paired, 'aktivita', 'aktivity', 'aktivit')}`, { icon: 'check' })
+    }
+    look()
+    document.addEventListener('visibilitychange', look)
+    return () => document.removeEventListener('visibilitychange', look)
+  }, [s.settings.box])
+  // Odkaz na napojení počká, než se dokončí přihlášení
+  useEffect(() => {
+    if (!s.onboarded) { if (tab === 'garmin' && path[0]) sessionStorage.setItem('garmin', path[0]); return }
+    const code = sessionStorage.getItem('garmin')
+    if (code && tab !== 'ucet') { sessionStorage.removeItem('garmin'); go(`garmin/${code}`) }
+  }, [s.onboarded, tab])
   useEffect(() => { window.scrollTo(0, 0) }, [tab, path[0] === 'upravit' ? 'upravit' : tab === 'zaznam' ? path[0] : ''])
   useEffect(() => { if (s.sessions.length || s.active) navigator.storage?.persist?.() }, [s.sessions.length > 0, !!s.active])
 
@@ -61,12 +82,13 @@ function Shell() {
 
   if (!s.onboarded) return <><Onboarding /><Hosts /></>
 
-  const full = tab === 'trenink' || tab === 'souhrn' || tab === 'zaznam' || tab === 'ucet'
+  const full = tab === 'trenink' || tab === 'souhrn' || tab === 'zaznam' || tab === 'ucet' || tab === 'garmin'
   const screen = {
     trenink: () => <Workout />,
     souhrn: () => <Summary id={path[0]} fresh />,
     zaznam: () => <Summary id={path[0]} />,
     ucet: () => <AccountScreen path={path} />,
+    garmin: () => <Garmin path={path} />,
     plan: () => <Plan path={path} onCardio={setCardio} />,
     pokrok: () => <Progress path={path} />,
     profil: () => <Profile />,
@@ -97,6 +119,7 @@ export default function App() {
   const [ready, setReady] = useState(false)
   useEffect(() => {
     setReady(true)
+    globalThis.treninkovaAppka = { posli: sendToBox }
     if (!native() && 'serviceWorker' in navigator && process.env.NODE_ENV === 'production') navigator.serviceWorker.register('/sw.js').catch(() => {})
   }, [])
   return ready ? <Shell /> : <div className="boot"><Mark size={72} /><span className="sr">Načítám appku</span></div>
