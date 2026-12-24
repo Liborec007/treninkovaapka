@@ -46,7 +46,9 @@ adb shell run-as $APP cat files/kontrola.txt | tr -d '\r' | tee "$OUT/android-ko
 grep -E "FATAL|AndroidRuntime|chromium.*(ERROR|Uncaught)|Capacitor.*(Error|error)" /tmp/logcat.txt | head -60 > "$OUT/android-chyby.txt"
 ok=$(grep -c '^konec' "$OUT/android-kontrola.txt")
 
-# Ostré sestavení, takové, jaké půjde do telefonu: jen spustit a podívat se
-adb uninstall $APP > /dev/null; adb install "$4" && adb logcat -c && adb shell am start -W -n $APP/.MainActivity && sleep 9 && snap ostra
-adb logcat -d | grep -E "FATAL|AndroidRuntime" | head -20 > "$OUT/android-ostra-chyby.txt"
-[ "$ok" = 1 ]
+# Ostré sestavení, přesně ten soubor, který půjde do telefonu: projít ho klepáním jako člověk
+adb shell cmd statusbar collapse; adb uninstall $APP > /dev/null
+adb install "$4" && adb logcat -c && adb shell am start -W -n $APP/.MainActivity
+python3 "$(dirname "$0")/klepat.py" "$OUT" 2>&1 | tee "$OUT/android-ostra.txt"
+adb logcat -d | grep -E "FATAL|AndroidRuntime" -A 12 | head -60 > "$OUT/android-ostra-chyby.txt"
+[ "$ok" = 1 ] && grep -q '^konec' "$OUT/android-ostra.txt"

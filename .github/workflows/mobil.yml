@@ -83,11 +83,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { path: /tmp/vystup }
+        continue-on-error: true
+        with: { name: android, path: /tmp/vystup/android }
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with: { name: iphone, path: /tmp/vystup/iphone }
       - name: Uložit do větve mobil-vystup
         run: |
           git switch --orphan mobil-vystup
-          cp -r /tmp/vystup/. .
+          mkdir -p /tmp/vystup && cp -r /tmp/vystup/. .
           printf 'commit %s\nandroid: %s\niphone: %s\n' "$GITHUB_SHA" "${{ needs.android.result }}" "${{ needs.iphone.result }}" > stav.txt
           git add -A
           git -c user.name=appky -c user.email=appky@users.noreply.github.com commit -qm "Výstup z ${GITHUB_SHA::7}"
