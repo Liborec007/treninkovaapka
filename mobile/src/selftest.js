@@ -87,6 +87,7 @@ export async function run() {
     await log(`zdravi pripojeni: ${await health.connect().catch((e) => `CHYBA ${e?.message || e}`)}`)
     const data = await health.read(Date.now() - 7 * 86400e3).catch((e) => ({ chyba: e?.message || String(e) }))
     await log(`zdravi data: ${JSON.stringify(data)}`)
+    await log(`zdravi vzdalenost a tep: ${data.activities?.some((a) => a.t === 'running' && a.m === 5000 && a.hr === 151 && !a.kcal) ? 'ok' : 'NESEDÍ'}`)
     if (data.activities) await log(`zdravi v appce: ${JSON.stringify(takeDelivery(data))}`)
     await log(`upozorneni_za_20s: ${await native().restAlarm(Date.now() + 20000, 'Na řadě je zkouška')}`)
   }

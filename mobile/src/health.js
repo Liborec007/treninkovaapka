@@ -14,6 +14,16 @@ async function heart(w) {
   return avg.length ? { hr: whole(avg.reduce((a, b) => a + b, 0) / avg.length), max: whole(Math.max(...samples.map((s) => s.values?.max || 0))) } : {}
 }
 
+// Souhrn umí vynechat appku, která nemá v telefonu přednost. Vzdálenost se pak sečte z jejích záznamů.
+async function metres(w) {
+  if (w.totalDistance > 0) return whole(w.totalDistance)
+  const { samples } = await Health.readSamples({ dataType: ios && /cycl|bik/i.test(w.workoutType) ? 'distanceCycling' : 'distance', startDate: w.startDate, endDate: w.endDate, limit: 5000 }).catch(() => ({ samples: [] }))
+  return whole(samples.filter((s) => s.sourceId === w.sourceId).reduce((a, s) => a + s.value, 0))
+}
+
+// Bez údaje z hodinek dopočítá Health Connect klidový výdej, asi 1 kcal za minutu. To není energie z tréninku.
+const energy = (w) => (w.totalEnergyBurned / (w.duration / 60) > 1.6 ? whole(w.totalEnergyBurned) : undefined)
+
 export const health = {
   name: ios ? 'Apple Zdraví' : 'Health Connect',
 
@@ -36,7 +46,7 @@ export const health = {
     const activities = []
     for (const w of list) {
       const start = Date.parse(w.startDate)
-      activities.push({ id: `f${Math.round(start / 1000)}`, src: 'hodinky', t: w.workoutType, n: '', s: localTime(start), d: Math.round(w.duration), m: whole(w.totalDistance), kcal: whole(w.totalEnergyBurned), ...(await heart(w)) })
+      activities.push({ id: `f${Math.round(start / 1000)}`, src: 'hodinky', t: w.workoutType, n: '', s: localTime(start), d: Math.round(w.duration), m: await metres(w), kcal: energy(w), ...(await heart(w)) })
     }
     const { samples } = await Health.readSamples({ dataType: 'vo2Max', startDate: iso(since), endDate: iso(Date.now()), limit: 200, ascending: true }).catch(() => ({ samples: [] }))
     return { activities, vo2: samples.map((s) => ({ date: localTime(Date.parse(s.startDate)).slice(0, 10), v: Math.round(s.value * 10) / 10 })) }

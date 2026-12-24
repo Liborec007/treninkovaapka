@@ -82,10 +82,13 @@ const keepCopy = () => {
   if (data) Filesystem.writeFile({ ...COPY, data }).catch(quiet)
 }
 
+// Starší WebView nechává kolem stránky pruhy v tmavé barvě okna, ikony na nich musí zůstat světlé
+const strips = android && Number(/Chrome\/(\d+)/.exec(navigator.userAgent)?.[1]) < 140
+
 setNative({
   buzz: (kind) => (kind === 'end' ? Haptics.notification({ type: NotificationType.Success }) : Haptics.impact({ style: ImpactStyle.Medium })).catch(quiet),
   awake: (on) => (on ? KeepAwake.keepAwake() : KeepAwake.allowSleep()).catch(quiet),
-  theme: (light) => SystemBars.setStyle({ style: light ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(quiet),
+  theme: (light) => SystemBars.setStyle({ style: light && !strips ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(quiet),
   restAlarm: (at, body) => restAlarm(at, body).catch(quiet),
   allowAlarm: () => permission(true).then((p) => p === 'ok', () => false),
   saveFile,
