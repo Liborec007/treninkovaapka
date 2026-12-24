@@ -6,12 +6,14 @@ import { native } from '@/lib/native.js'
 import { saveSettings, useStore } from '@/lib/store.js'
 import { startSync } from '@/lib/sync.js'
 import { checkBox, sendToBox } from '@/lib/box.js'
+import { healthNow } from '@/lib/phone.js'
 import { count } from '@/lib/format.js'
 import { ask, go, Hosts, Icon, Logo, Mark, toast, useHash, useNow } from './ui.jsx'
 import { CardioSheet } from './cardio.jsx'
 import { StartSheet } from './Start.jsx'
 import AccountScreen from './Account.jsx'
 import Garmin from './Garmin.jsx'
+import Watches from './Watches.jsx'
 import Home from './Home.jsx'
 import Onboarding from './Onboarding.jsx'
 import Plan from './Plan.jsx'
@@ -55,16 +57,17 @@ function Shell() {
   useEffect(() => startSync(), [])
   // Nové aktivity z hodinek si appka vyzvedne při otevření
   useEffect(() => {
-    if (!s.settings.box) return
+    if (!s.settings.box && !s.settings.health) return
     const look = async () => {
       if (document.visibilityState !== 'visible') return
-      const r = await checkBox()
-      if (r && r.added + r.paired) toast(`Z Garminu ${r.added + r.paired === 1 ? 'přibyla' : 'přibylo'}: ${count(r.added + r.paired, 'aktivita', 'aktivity', 'aktivit')}`, { icon: 'check' })
+      const got = [await checkBox(), await healthNow()]
+      const n = got.reduce((a, r) => a + (r ? r.added + r.paired : 0), 0)
+      if (n) toast(`Z hodinek ${n === 1 ? 'přibyla' : 'přibylo'}: ${count(n, 'aktivita', 'aktivity', 'aktivit')}`, { icon: 'check' })
     }
     look()
     document.addEventListener('visibilitychange', look)
     return () => document.removeEventListener('visibilitychange', look)
-  }, [s.settings.box])
+  }, [s.settings.box, s.settings.health])
   // Odkaz na napojení počká, než se dokončí přihlášení
   useEffect(() => {
     if (!s.onboarded) { if (tab === 'garmin' && path[0]) sessionStorage.setItem('garmin', path[0]); return }
@@ -91,13 +94,14 @@ function Shell() {
 
   if (!s.onboarded) return <><Onboarding /><Hosts /></>
 
-  const full = tab === 'trenink' || tab === 'souhrn' || tab === 'zaznam' || tab === 'ucet' || tab === 'garmin'
+  const full = tab === 'trenink' || tab === 'souhrn' || tab === 'zaznam' || tab === 'ucet' || tab === 'garmin' || tab === 'hodinky'
   const screen = {
     trenink: () => <Workout />,
     souhrn: () => <Summary id={path[0]} fresh />,
     zaznam: () => <Summary id={path[0]} />,
     ucet: () => <AccountScreen path={path} />,
     garmin: () => <Garmin path={path} />,
+    hodinky: () => <Watches />,
     plan: () => <Plan path={path} onCardio={setCardio} />,
     pokrok: () => <Progress path={path} />,
     profil: () => <Profile />,

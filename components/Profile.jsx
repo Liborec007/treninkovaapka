@@ -11,7 +11,7 @@ import { ask, go, Icon, NumInput, Seg, Sheet, toast, Toggle } from './ui.jsx'
 import { AccountPanel } from './Account.jsx'
 import { InstallHelp, useInstall } from './Install.jsx'
 import { GOALS, LEVELS } from './Plan.jsx'
-import { GarminPanel } from './Garmin.jsx'
+import { WatchesPanel } from './Watches.jsx'
 import { MaxHr } from './Race.jsx'
 
 async function saveFile(bytes, name) {
@@ -80,7 +80,7 @@ export default function Profile() {
       <div className="cols">
         <div>
           <section className="block" style={{ marginTop: 0 }}><h2>Účet</h2><AccountPanel /></section>
-          <GarminPanel />
+          <WatchesPanel />
           <section className="block">
             <h2>O tobě</h2>
             <label className="field"><span>Jméno</span><input className="input" defaultValue={s.profile.name} key={s.profile.name} maxLength={40} autoComplete="given-name" placeholder="Nepovinné" onBlur={(e) => e.target.value.trim() !== s.profile.name && saveProfile({ name: e.target.value.trim() })} /></label>

@@ -84,6 +84,9 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
 .btn.wide { width: 100%; }
 .btn.s { min-height: 44px; padding: 0 15px; font-size: 15px; border-radius: 12px; }
 .btn:disabled { opacity: 0.45; }
+.howto { list-style: decimal; padding-left: 22px; }
+.howto li { padding: 5px 0 5px 4px; }
+.howto li::marker { color: var(--acc-t); font-weight: 700; }
 .btn-row { display: flex; gap: 10px; margin-top: 16px; }
 .btn-row > * { flex: 1; }
 .icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--t2); flex: none; }

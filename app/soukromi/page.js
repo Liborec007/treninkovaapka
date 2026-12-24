@@ -17,7 +17,8 @@ export default function Privacy() {
       <p style={{ marginTop: 10 }}>Účet i data na serveru smažeš v appce: Profil, Smazat účet.</p>
 
       <H>Data z hodinek</H>
-      <p>Když si napojíš Garmin, přijdou do appky aktivity, tepové zóny, VO2max a případně rada na daný den. Cestou leží v zašifrované schránce na serveru, klíč k ní je kód, který máš jen ty. Appka si je vyzvedne a schránku smaže. Napojení vypneš v profilu.</p>
+      <p>Soubor s tréninky, který do appky nahraješ, se čte rovnou v telefonu a nikam se neposílá. V appce do telefonu si můžeš připojit Apple Zdraví nebo Health Connect. Appka si odtud vezme jen tréninky, tep při nich, vzdálenost, energii a VO2max, nic tam nezapisuje a nepoužívá je k reklamě ani je nikomu nepředává.</p>
+      <p style={{ marginTop: 10 }}>Když si napojíš Garmin kódem, přijdou do appky aktivity, tepové zóny, VO2max a případně rada na daný den. Cestou leží v zašifrované schránce na serveru, klíč k ní je kód, který máš jen ty. Appka si je vyzvedne a schránku smaže. Napojení vypneš v profilu.</p>
 
       <H>AI kouč</H>
       <p>Když si vyžádáš plán, rozbor nebo poznání stroje z fotky, pošle se zadání modelu umělé inteligence přes službu Vercel AI Gateway. U rozboru jdou jen čísla z tréninků, bez jména, e-mailu a poznámek. U plánu tvoje zadání včetně poznámky, kterou k němu napíšeš. U fotky jen ta fotka. Nic z toho si na serveru neukládáme. AI se může splést, proto její rady ber jako návrh.</p>

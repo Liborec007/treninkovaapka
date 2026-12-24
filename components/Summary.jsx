@@ -1,4 +1,5 @@
 'use client'
+import { fromWatch } from '@/lib/garmin.js'
 import { useMemo, useState } from 'react'
 import { ENVS, exerciseMap, fallbackExercise } from '@/lib/exercises.js'
 import { exerciseHistory, newRecords, sessionSets, sessionVolume, suggest } from '@/lib/engine.js'
@@ -160,7 +161,7 @@ export default function Summary({ id, fresh }) {
         </section>
       )}
 
-      {x.src === 'garmin' && strength && <p className="note" style={{ marginTop: 22 }}>Zapsaly hodinky, proto tu nejsou cviky. Když příště spustíš trénink v appce, spojí se obojí dohromady.</p>}
+      {fromWatch(x) && strength && <p className="note" style={{ marginTop: 22 }}>Zapsaly hodinky, proto tu nejsou cviky. Když příště spustíš trénink v appce, spojí se obojí dohromady.</p>}
 
       {!fresh && strength && x.items.length > 0 && (
         <section className="block">
