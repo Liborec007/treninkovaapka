@@ -29,7 +29,7 @@ const SIMPLE_TABS = [TABS[0], TABS[3], TABS[4]]
 
 function Running({ active }) {
   const now = useNow(1000)
-  return <a className="running" href="#/trenink"><Icon name="timer" />Trénink běží<span className="num">{clock((now - active.start) / 1000)}</span><Icon name="right" size={18} /></a>
+  return <a className="running" href="#/trenink"><Icon name={active.past ? 'edit' : 'timer'} />{active.past ? 'Rozepsaný trénink' : 'Trénink běží'}<span className="num">{active.past ? '' : clock((now - active.start) / 1000)}</span><Icon name="right" size={18} /></a>
 }
 
 // Když se obrazovka rozbije, zbytek appky funguje dál a data zůstávají v telefonu
@@ -119,12 +119,12 @@ function Shell() {
   const { simple } = s.settings
   const full = tab === 'trenink' || tab === 'souhrn' || tab === 'zaznam' || tab === 'ucet' || tab === 'garmin' || tab === 'hodinky'
   const screen = {
-    trenink: () => (simple ? <Quick /> : <Workout />),
+    trenink: () => (simple || s.active?.past ? <Quick /> : <Workout />),
     souhrn: () => <Summary id={path[0]} fresh />,
     zaznam: () => <Summary id={path[0]} />,
     ucet: () => <AccountScreen path={path} />,
     garmin: () => <Garmin path={path} />,
-    hodinky: () => <Watches />,
+    hodinky: () => <Watches path={path} />,
     plan: () => <Plan path={path} onCardio={setCardio} />,
     pokrok: () => <Progress path={path} />,
     profil: () => <Profile />,

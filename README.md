@@ -5,6 +5,7 @@ Tréninkový deník pro telefon na [treninkovaapka.cz](https://www.treninkovaapk
 ## Co umí
 
 - zápis na pár klepnutí: Jsem v posilovně, cvik, kila a opakování, i jedním řádkem („benč 60x8“)
+- cviky jdou dopsat k tréninku, který zapsaly hodinky
 - kolik dát příště a proč: postup, stagnace, jak těžký trénink byl a přetížení z hodinek
 - podrobné zobrazení (přepínač v Profilu) s plánem, superseriemi a týdenními cíli
 - plány: hotové, vlastní, nebo od AI (posilovna, doma, venku, běh)
@@ -67,7 +68,7 @@ Soubor pro Android je podepsaný zkušebním klíčem. Do obchodu je potřeba vl
 ## Aktivity z Garminu přes schránku
 
 Garmin nemá otevřené API pro malé appky, proto je mezi tím pomocník, který aktivity přečte a vloží do schránky.
-Schránka je zašifrovaný soubor na serveru, klíč je 20místný kód. Appka si obsah vyzvedne při otevření a schránku smaže.
+Schránka je zašifrovaný soubor na serveru, klíč je 20místný kód. Appka si obsah vyzvedne při otevření. S účtem schránku hned smaže. Bez účtu ji nechá, aby stejný kód fungoval i jinde (ikona na ploše iPhonu má vlastní úložiště), a smaže ji až při odpojení Garminu.
 
 Na stránce `/app` je pro pomocníka funkce, kterou jde zavolat z konzole prohlížeče:
 

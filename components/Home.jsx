@@ -12,6 +12,7 @@ import { begin } from './Start.jsx'
 import { cardioDetail } from './cardio.jsx'
 import { CoachReview } from './Summary.jsx'
 import { InstallCard } from './Install.jsx'
+import { ConnectCard } from './Watches.jsx'
 import { RaceLine, Zones } from './Race.jsx'
 
 const TIP_ICON = { up: ['arrowUp', 'up'], variant: ['arrowUp', 'up'], down: ['arrowDown', 'bad'], back: ['arrowDown', ''], good: ['check', 'ok'], rest: ['moon', 'blue'], muscle: ['info', ''] }
@@ -147,6 +148,7 @@ export default function Home({ onCardio, onStart }) {
           {plan?.race && plan.race.date >= today && <RaceLine plan={plan} today={today} />}
           <Today s={s} map={map} today={today} onCardio={onCardio} onStart={onStart} />
           {s.advice?.date === today && <p className="note advice"><b>{s.advice.title || 'Rada na dnes z hodinek'}</b>{s.advice.text}</p>}
+          <ConnectCard />
           <InstallCard />
           <section className="block">
             <div className="block-h"><h2>Tento týden</h2></div>

@@ -1,5 +1,5 @@
 'use client'
-import { fromWatch } from '@/lib/garmin.js'
+import { bareGym } from '@/lib/garmin.js'
 import { useMemo, useState } from 'react'
 import { ENVS, exerciseMap, fallbackExercise } from '@/lib/exercises.js'
 import { exerciseHistory, forNext, newRecords, sessionSets, sessionVolume, suggest, targetFor } from '@/lib/engine.js'
@@ -7,9 +7,9 @@ import { strain } from '@/lib/load.js'
 import { CARDIO } from '@/lib/cardio.js'
 import { COACH_ERRORS, requestReview } from '@/lib/coach.js'
 import { addDays, dayKey, fmtDateLong, fmtMinutes } from '@/lib/dates.js'
-import { planAt } from '@/lib/race.js'
+import { plannedNext } from '@/lib/race.js'
 import { num, plural, setText, tie, tons, unitOf } from '@/lib/format.js'
-import { deleteSession, saveCoach, saveSession, useStore } from '@/lib/store.js'
+import { deleteSession, saveCoach, saveSession, useStore, writeLater } from '@/lib/store.js'
 import { ask, go, Icon, NumInput, Ramp, Sheet, toast } from './ui.jsx'
 import { cardioDetail, CardioSheet } from './cardio.jsx'
 import { Give } from './Quick.jsx'
@@ -104,7 +104,7 @@ export default function Summary({ id, fresh }) {
   const vol = strength ? sessionVolume(x, map) : 0
   const before = strength ? s.sessions.filter((y) => !y.deleted && y.kind === 'strength' && y.name === x.name && y.start < x.start).sort((a, b) => b.start - a.start)[0] : null
   const diff = before && sessionVolume(before, map) > 0 ? Math.round((vol / sessionVolume(before, map) - 1) * 100) : null
-  const targets = Object.fromEntries((planAt(s.plan, addDays(dayKey(), 7))?.days || []).flatMap((d) => d.items || []).map((it) => [it.ex, it]))
+  const targets = fresh ? plannedNext(s.plan, addDays(dayKey(), x.date === dayKey() ? 1 : 0)) : {}
   const next = strength && fresh ? x.items.map((it) => {
     const ex = map[it.ex] || fallbackExercise(it.ex)
     const hist = exerciseHistory(s.sessions, it.ex)
@@ -181,7 +181,12 @@ export default function Summary({ id, fresh }) {
         </section>
       )}
 
-      {fromWatch(x) && strength && <p className="note" style={{ marginTop: 22 }}>Zapsaly hodinky, proto tu nejsou cviky. Když příště spustíš trénink v appce, spojí se obojí dohromady.</p>}
+      {bareGym(x) && (
+        <div style={{ marginTop: 22 }}>
+          <p className="note">Hodinky zapsaly čas a tep, cviky neznají. Dopiš je a appka ti řekne, kolik dát příště. Když trénink zapisuješ v appce rovnou, spojí se obojí samo.</p>
+          {!s.active && <button className="btn primary wide" style={{ marginTop: 12 }} onClick={() => { writeLater(x); go('trenink') }}>Dopsat cviky</button>}
+        </div>
+      )}
 
       {!fresh && strength && x.items.length > 0 && (
         <section className="block">

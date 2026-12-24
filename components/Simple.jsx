@@ -4,12 +4,14 @@ import { useMemo } from 'react'
 import { exerciseMap } from '@/lib/exercises.js'
 import { forNext, liveSessions, nextUp, weeklyGoals, weekStreak, weekSummary } from '@/lib/engine.js'
 import { strain } from '@/lib/load.js'
-import { clock, dow, fmtDateLong } from '@/lib/dates.js'
+import { addDays, clock, dow, fmtDateLong, fmtMinutes, relativeDay } from '@/lib/dates.js'
 import { count, num, setText, tie } from '@/lib/format.js'
-import { dismiss, patchActive, startWorkout, usePlan, useStore } from '@/lib/store.js'
+import { dismiss, patchActive, startWorkout, usePlan, useStore, writeLater } from '@/lib/store.js'
+import { bareGym, hasWatch } from '@/lib/garmin.js'
 import { go, Icon, Logo, Ramp, useNow, useToday } from './ui.jsx'
 import { Give } from './Quick.jsx'
 import { InstallCard } from './Install.jsx'
+import { ConnectCard } from './Watches.jsx'
 import { Zones } from './Race.jsx'
 
 const upper = (t) => t && t[0].toUpperCase() + t.slice(1)
@@ -31,6 +33,22 @@ export function Body({ st, advice }) {
   )
 }
 
+// Hodinky zapíšou, že se cvičilo, ale ne co. Bez toho není z čeho radit váhy.
+function WriteLater({ s, live, today }) {
+  const x = live
+    .filter((y) => bareGym(y) && y.date >= addDays(today, -2) && y.dur >= 600 && !s.dismissed[`cviky-${y.id}`] && !live.some((z) => z.date === y.date && z.items?.length))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.dur - a.dur)[0]
+  if (!x || s.active) return null
+  return (
+    <section className="connect">
+      <b>{upper(relativeDay(x.date, today))} v posilovně {fmtMinutes(x.dur / 60)}</b>
+      <p>Hodinky zapsaly čas a tep. Dopiš cviky a appka ti řekne, kolik dát příště.</p>
+      <button className="icon-btn" aria-label="Teď ne, skrýt" onClick={() => dismiss(`cviky-${x.id}`)}><Icon name="x" size={18} /></button>
+      <div className="btn-row"><button className="btn" onClick={() => { writeLater(x); go('trenink') }}>Dopsat cviky</button></div>
+    </section>
+  )
+}
+
 function Running({ start }) {
   const now = useNow(1000)
   return <span className="num">{clock((now - start) / 1000)}</span>
@@ -43,7 +61,7 @@ export default function SimpleHome({ onCardio }) {
   const s = useMemo(() => ({ ...store, plan }), [store, plan])
   const map = useMemo(() => exerciseMap(s.custom), [s.custom])
   const st = useMemo(() => strain(s, today), [s.sessions, s.advice, s.profile, today])
-  const up = useMemo(() => nextUp(s, map, today), [s.sessions, s.advice, s.profile, plan, map, today])
+  const up = useMemo(() => nextUp(store, map, today), [s.sessions, s.advice, s.profile, store.plan, map, today])
   const week = useMemo(() => weekSummary(s.sessions, map, today), [s.sessions, map, today])
   const goals = useMemo(() => weeklyGoals(s, map, today), [s, map, today])
   const streak = weekStreak(s.sessions, goals.workouts, today)
@@ -73,13 +91,15 @@ export default function SimpleHome({ onCardio }) {
         <div>
           <button className="gym" onClick={start}>
             <span>
-              <b>{s.active ? 'Pokračovat v tréninku' : 'Jsem v posilovně'}</b>
-              <small>{s.active ? <Running start={s.active.start} /> : gymDay ? `Dnes podle plánu: ${day.name}` : 'Napíšeš cvik, kila a opakování'}</small>
+              <b>{s.active?.past ? 'Dopsat cviky' : s.active ? 'Pokračovat v tréninku' : 'Jsem v posilovně'}</b>
+              <small>{s.active?.past ? 'Rozepsaný trénink z hodinek' : s.active ? <Running start={s.active.start} /> : gymDay ? `Dnes podle plánu: ${day.name}` : 'Napíšeš cvik, kila a opakování'}</small>
             </span>
             <Ramp total={5} />
           </button>
           <button className="btn wide" style={{ marginTop: 10, minHeight: 58 }} onClick={() => onCardio({})}><Icon name="run" />Zapsat běh nebo jiný pohyb</button>
+          <WriteLater s={s} live={live} today={today} />
           <Body st={st} advice={s.advice?.date === today ? s.advice : null} />
+          <ConnectCard />
           {runDay && (
             <section className="today rest" style={{ marginTop: 12 }}>
               <p className="when">Dnes podle plánu</p>
@@ -102,7 +122,7 @@ export default function SimpleHome({ onCardio }) {
           </section>
           <section className="block">
             <ul className="list">
-              <li><button className="row" onClick={() => go('pokrok')}><span className="badge-icon ok"><Icon name="check" /></span><span className="grow"><b>{week.count ? `Tento týden ${count(week.count, 'trénink', 'tréninky', 'tréninků')}` : 'Tento týden zatím nic'}</b><small>{week.count >= goals.workouts ? 'Cíl máš splněný' : week.count ? `Do cíle ještě ${num(goals.workouts - week.count)}` : `Cíl: ${count(goals.workouts, 'trénink', 'tréninky', 'tréninků')}`}{did.length ? `. Dnes: ${did.map((x) => x.name).join(', ')}` : ''}</small></span><Icon name="right" size={18} /></button></li>
+              <li><button className="row" onClick={() => go('pokrok')}><span className="badge-icon ok"><Icon name="check" /></span><span className="grow"><b>{week.count ? `Tento týden ${count(week.count, 'trénink', 'tréninky', 'tréninků')}` : 'Tento týden zatím nic'}</b><small>{week.count >= goals.workouts ? 'Cíl máš splněný' : week.count ? `Do cíle ještě ${num(goals.workouts - week.count)}` : `Cíl: ${count(goals.workouts, 'trénink', 'tréninky', 'tréninků')}${hasWatch(s) ? '' : '. Hodinky zatím nejsou připojené'}`}{did.length ? `. Dnes: ${[...new Set(did.map((x) => x.name))].join(', ')}` : ''}</small></span><Icon name="right" size={18} /></button></li>
               <li><button className="row" onClick={() => go(plan ? 'plan' : 'plan/zmenit')}><span className="badge-icon"><Icon name="plan" /></span><span className="grow"><b>{plan ? plan.name : 'Chci plán na celý týden'}</b><small>{plan?.race && plan.race.date >= today ? `Závod ${fmtDateLong(plan.race.date)}` : plan ? 'Můj plán' : 'Hotový, vlastní, nebo příprava na závod'}</small></span><Icon name="right" size={18} /></button></li>
             </ul>
           </section>

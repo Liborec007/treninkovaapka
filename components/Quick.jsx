@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { exerciseMap, fallbackExercise, MUSCLES, rankExercises, searchExercises } from '@/lib/exercises.js'
 import { exerciseHistory, nextUp } from '@/lib/engine.js'
 import { readSets, splitEntry } from '@/lib/entry.js'
-import { clock } from '@/lib/dates.js'
+import { clock, dayKey, fmtMinutes, relativeDay } from '@/lib/dates.js'
 import { count, num, setText, targetText, tie } from '@/lib/format.js'
 import { buzz } from '@/lib/native.js'
-import { addCustomExercise, discardWorkout, finishWorkout, logSets, patchActive, pickExercise, usePlan, useStore } from '@/lib/store.js'
+import { addCustomExercise, discardWorkout, finishWorkout, logSets, patchActive, pickExercise, useStore } from '@/lib/store.js'
 import { ask, go, Icon, Stepper, toast, useNow, useToday } from './ui.jsx'
 import { beep, doneCount, HINT_ICON, isRecord, RestDock, unlockAudio, useAwake } from './Workout.jsx'
 import { ExerciseInfo, PhotoFinder } from './exercises.jsx'
@@ -36,10 +36,9 @@ function record(s, ex, sets, today = []) {
 const PARTS = { chest: 'Prsa', back: 'Záda', shoulders: 'Ramena', biceps: 'Biceps', triceps: 'Triceps', quads: 'Stehna vpředu', hams: 'Stehna vzadu', glutes: 'Zadek', calves: 'Lýtka', core: 'Břicho' }
 
 function Pick({ s, a, map, today }) {
-  const plan = usePlan(today)
   const [text, setText_] = useState('')
   const [part, setPart] = useState(null)
-  const up = useMemo(() => nextUp({ ...s, plan }, map, today), [s.sessions, s.advice, s.profile, plan, map, today])
+  const up = useMemo(() => nextUp(s, map, today), [s.sessions, s.advice, s.profile, s.plan, map, today])
   const used = useMemo(() => { const m = new Map(); for (const x of s.sessions) if (!x.deleted) for (const it of x.items || []) m.set(it.ex, (m.get(it.ex) || 0) + 1); return m }, [s.sessions])
   const exOf = (id) => map[id] || fallbackExercise(id)
 
@@ -70,7 +69,7 @@ function Pick({ s, a, map, today }) {
 
   return (
     <>
-      <h1>Co cvičíš?</h1>
+      <h1>{a.past ? 'Co se cvičilo?' : 'Co cvičíš?'}</h1>
       <form className="ask-ex" onSubmit={(e) => { e.preventDefault(); found[0] ? choose(found[0]) : q && create() }}>
         <input className="input" type="text" enterKeyHint="go" autoComplete="off" autoCorrect="off" spellCheck={false} aria-label="Co cvičíš" placeholder="Napiš cvik, třeba benč" value={text} onChange={(e) => setText_(e.target.value)} />
         {text && <button type="button" className="icon-btn" aria-label="Smazat text" onClick={() => setText_('')}><Icon name="x" /></button>}
@@ -96,13 +95,13 @@ function Pick({ s, a, map, today }) {
             </section>
           )}
           {written.length > 0 && (
-            <section className="block"><h2>Dnes zapsáno</h2>
+            <section className="block"><h2>{a.past ? 'Zapsáno' : 'Dnes zapsáno'}</h2>
               <ul className="list">{written.map((it) => { const ex = exOf(it.ex); return <li key={it.uid}><button className="row" onClick={() => choose(ex)}><span className="badge-icon ok"><Icon name="check" /></span><span className="grow"><b>{ex.n}</b><small>{it.sets.filter((x) => x.done).map((x) => setText(ex, x)).join(', ')}</small></span><Icon name="plus" /></button></li> })}</ul>
             </section>
           )}
           {due.length > 0 && (
             <section className="block"><h2>Z minulých tréninků</h2>
-              <ul className="list">{due.map((x) => <li key={x.ex.id}><button className="row" onClick={() => choose(x.ex)}><span className="grow"><b>{x.ex.n}</b><small>minule {setText(x.ex, x.last.best)}</small></span><Give ex={x.ex} r={x.r} /></button></li>)}</ul>
+              <ul className="list">{due.map((x) => <li key={x.ex.id}><button className="row" onClick={() => choose(x.ex)}><span className="grow"><b>{x.ex.n}</b><small>minule {setText(x.ex, x.last.best)}</small></span>{a.past ? <Icon name="right" /> : <Give ex={x.ex} r={x.r} />}</button></li>)}</ul>
             </section>
           )}
           <section className="block"><h2>Nevíš, jak se cvik jmenuje?</h2>
@@ -152,11 +151,13 @@ function Log({ s, a, item, ex, harder, onInfo }) {
     <>
       <div className="name"><h1 className={ex.n.length > 17 ? 'long' : ''}>{ex.n}</h1><button className="link" onClick={onInfo}>Jak na to</button></div>
       {planned && <p className="muted">V plánu {targetText(ex, item)}</p>}
-      <div className={`hint ${item.hint.dir === 'ease' ? 'down' : item.hint.dir || ''}`}>
-        <Icon name={HINT_ICON[item.hint.dir] || 'info'} size={22} />
-        <span>{tie(item.hint.text) || 'Tenhle cvik tu ještě nemáš. Napiš, co dáš, a příště už ti řeknu, kolik naložit.'}</span>
-      </div>
-      {harder && !done.length && <button className="btn wide" style={{ marginTop: 10 }} onClick={() => pickExercise(harder)}>{harder.n}<Icon name="right" size={20} /></button>}
+      {a.past ? item.prev.length > 0 && <p className="muted">Minule {setsText(ex, item.prev)}</p> : (
+        <div className={`hint ${item.hint.dir === 'ease' ? 'down' : item.hint.dir || ''}`}>
+          <Icon name={HINT_ICON[item.hint.dir] || 'info'} size={22} />
+          <span>{tie(item.hint.text) || 'Tenhle cvik tu ještě nemáš. Napiš, co dáš, a příště už ti řeknu, kolik naložit.'}</span>
+        </div>
+      )}
+      {harder && !done.length && !a.past && <button className="btn wide" style={{ marginTop: 10 }} onClick={() => pickExercise(harder)}>{harder.n}<Icon name="right" size={20} /></button>}
 
       {since ? (
         <div className="entry one"><div className="step" role="timer"><label>{n ? `cíl ${n} s` : 'sekundy'}</label><div><b className="ticking">{secs}</b></div></div></div>
@@ -170,7 +171,7 @@ function Log({ s, a, item, ex, harder, onInfo }) {
         : full ? null
           : <button className="btn primary wide save" disabled={!!missing} onClick={() => write()}>{missing ? `Napiš ${missing}` : `Zapsat ${done.length + 1}. sérii`}</button>}
       {full && <button className="btn primary wide save" onClick={() => (left[0] ? pickExercise({ id: left[0].ex }) : other())}>{left[0] ? 'Další cvik z plánu' : 'Další cvik'}</button>}
-      {ex.t === 't' && !since && !full && <button className="btn wide" style={{ marginTop: 10 }} onClick={() => { unlockAudio(); setSince(Date.now()) }}><Icon name="timer" />Změřit stopkami</button>}
+      {ex.t === 't' && !since && !full && !a.past && <button className="btn wide" style={{ marginTop: 10 }} onClick={() => { unlockAudio(); setSince(Date.now()) }}><Icon name="timer" />Změřit stopkami</button>}
       {ex.add && !extra && <button className="link" style={{ marginTop: 14, display: 'block' }} onClick={() => { setExtra(true); setKg(kg || 2.5) }}>Cvičím se závažím navíc</button>}
 
       {done.length > 0 && (
@@ -190,9 +191,9 @@ export default function Quick() {
   const a = s.active
   const today = useToday()
   const map = useMemo(() => exerciseMap(s.custom), [s.custom])
-  const now = useNow(1000, !!a)
+  const now = useNow(1000, !!a && !a.past)
   const [info, setInfo] = useState(null)
-  useAwake(s.settings.awake)
+  useAwake(s.settings.awake && !a?.past)
   useEffect(() => { if (!a) go('') }, [a])
   if (!a) return null
 
@@ -201,11 +202,11 @@ export default function Quick() {
   const sets = a.items.reduce((k, it) => k + doneCount(it), 0)
   const finish = async () => {
     if (!sets) {
-      if (await ask({ title: 'Nic není zapsané', text: 'Když teď skončíš, trénink se neuloží.', yes: 'Skončit bez uložení', no: 'Ještě cvičím', danger: true })) { discardWorkout(); go('') }
+      if (a.past || (await ask({ title: 'Nic není zapsané', text: 'Když teď skončíš, trénink se neuloží.', yes: 'Skončit bez uložení', no: 'Ještě cvičím', danger: true }))) { discardWorkout(); go('') }
       return
     }
     const exs = a.items.filter((it) => doneCount(it)).length
-    if (!(await ask({ title: 'Máš hotovo?', text: `Zapsáno: ${count(exs, 'cvik', 'cviky', 'cviků')}, ${count(sets, 'série', 'série', 'sérií')}.`, yes: 'Ano, uložit trénink', no: 'Ještě cvičím' }))) return
+    if (!(await ask({ title: 'Máš hotovo?', text: `Zapsáno: ${count(exs, 'cvik', 'cviky', 'cviků')}, ${count(sets, 'série', 'série', 'sérií')}.`, yes: 'Ano, uložit trénink', no: a.past ? 'Ještě píšu' : 'Ještě cvičím' }))) return
     const id = finishWorkout()
     if (id) go(`souhrn/${id}`)
   }
@@ -215,8 +216,8 @@ export default function Quick() {
       <div className="wtop">
         <div className="bar">
           <button className="icon-btn" onClick={() => (item ? patchActive((d) => { d.picking = true }) : go(''))} aria-label={item ? 'Zpět na výběr cviku' : 'Zpět domů, trénink poběží dál'}><Icon name="left" /></button>
-          <div><b>{a.name}</b><span className="num">{clock((now - a.start) / 1000)}</span></div>
-          <button className="btn s" onClick={finish}>Končím</button>
+          <div><b>{a.name}</b><span className="num">{a.past ? `${relativeDay(dayKey(new Date(a.start)))}, ${fmtMinutes(a.dur / 60)}` : clock((now - a.start) / 1000)}</span></div>
+          <button className="btn s" onClick={finish}>{a.past && sets ? 'Uložit' : 'Končím'}</button>
         </div>
       </div>
       {item ? <Log key={item.uid} s={s} a={a} item={item} ex={ex} harder={map[item.hint.next]} onInfo={() => setInfo(item.ex)} /> : <Pick s={s} a={a} map={map} today={today} />}

@@ -285,6 +285,7 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; line-he
 .finish .ramp i { max-width: 22px; transform-origin: bottom; animation: grow 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
 .finish h1 { font-size: 28px; }
 .finish .stats { margin-top: 20px; }
+.finish .stats:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; gap: 12px; }
 @keyframes grow { from { transform: scaleY(0.08); } }
 .rpe { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .rpe button { min-height: 54px; border-radius: 12px; background: var(--card2); font-weight: 600; font-size: 14px; line-height: 1.15; color: var(--t2); padding: 4px 2px; }
@@ -349,6 +350,11 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; line-he
 .body-state p { color: var(--t2); font-size: 15px; margin-top: 2px; }
 .body-state .advice { margin: 0; grid-column: 1 / -1; }
 .body-state > div:not(.advice) + .advice { padding-top: 12px; border-top: 1px solid var(--line); }
+.connect { position: relative; margin-top: 12px; padding: 16px 18px 18px; border-radius: 20px; background: var(--card); }
+.connect > b { display: block; padding-right: 34px; font-size: 18px; font-weight: 700; }
+.connect > p { margin-top: 2px; color: var(--t2); font-size: 15px; }
+.connect > .icon-btn { position: absolute; top: 5px; right: 5px; color: var(--t2); }
+.connect .btn-row { margin-top: 14px; }
 .give { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 21px; font-weight: 750; letter-spacing: -0.03em; white-space: nowrap; }
 .give.up { color: var(--acc-t); }
 .give.down { color: var(--up); }

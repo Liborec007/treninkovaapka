@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays } from '../lib/dates.js'
+import { addDays, dayKey } from '../lib/dates.js'
 import { advise, coachTips, exerciseHistory, nextUp, personalRecords, targetFor, weekStreak, weekSummary, weeklyGoals } from '../lib/engine.js'
 import { readSets, splitEntry } from '../lib/entry.js'
 import { EQUIPMENT, exerciseMap, EXERCISES, muscleName, nameHit, rankExercises, searchExercises, targetOf } from '../lib/exercises.js'
 import { brake, strain } from '../lib/load.js'
-import { addTest, addWeight, finishWorkout, getState, hydrate, logSets, mergeData, pickExercise, setPlan, startWorkout, syncable, takeDelivery } from '../lib/store.js'
+import { addTest, addWeight, deleteSession, finishWorkout, getState, hydrate, logSets, mergeData, pickExercise, resetAll, setPlan, startWorkout, syncable, takeDelivery, writeLater } from '../lib/store.js'
+import { plannedNext, racePlan } from '../lib/race.js'
 import { emptyDay } from '../lib/templates.js'
 
 const map = exerciseMap([])
@@ -203,4 +204,41 @@ test('kdo si v den z plánu cvičí svoje, plán tím nesplní', () => {
   logSets([{ kg: 40, n: 8 }])
   s = getState().sessions.find((x) => x.id === finishWorkout()) || getState().sessions.at(-1)
   assert.deepEqual([s.name, s.forDate, s.items[0].of], ['Síla A', '2026-12-24', 3])
+})
+
+test('cviky se dopíšou k tréninku, který zapsaly hodinky', () => {
+  resetAll()
+  const day = dayKey()
+  const act = { id: 501, t: 'strength_training', n: 'Silový trénink', s: `${day} 09:27:49`, d: 3745, hr: 115, max: 153 }
+  takeDelivery({ activities: [act], at: 1000 }, { box: 'A'.repeat(20) })
+  assert.equal(getState().settings.boxAt, 1000)
+  writeLater(getState().sessions[0])
+  pickExercise(map.bench)
+  logSets([{ kg: 60, n: 8 }, { kg: 60, n: 8 }])
+  assert.equal(getState().active.restEnd, null)
+  assert.equal(finishWorkout(), 'g501')
+  const [x] = getState().sessions
+  assert.deepEqual([getState().sessions.length, x.dur, x.hr, x.items[0].sets.length], [1, 3745, 115, 2])
+  takeDelivery({ activities: [act], at: 2000 }, { box: 'A'.repeat(20) })
+  assert.equal(getState().sessions.length, 1)
+  assert.equal(getState().sessions[0].items.length, 1)
+
+  // Záznam mezitím zmizel na jiném zařízení: zapsané série se neztratí
+  writeLater(x)
+  pickExercise(map.squat)
+  logSets([{ kg: 80, n: 5 }])
+  deleteSession('g501')
+  const id = finishWorkout()
+  const y = getState().sessions.find((z) => z.id === id)
+  assert.ok(id !== 'g501' && y.items[0].ex === 'squat' && y.dur === 3745 && y.date === day)
+})
+
+test('rada na příště se řídí týdnem, ve kterém cvik přijde na řadu', () => {
+  const plan = racePlan({ kind: 'beast', date: '2027-06-19', start: '2026-10-26' })
+  const same = plannedNext(plan, '2026-12-21').squat // pondělí, dřep je ještě v základu
+  const next = plannedNext(plan, '2026-12-24').squat // čtvrtek, dřep přijde až další pondělí v silové fázi
+  assert.ok(same && next)
+  assert.deepEqual([next.lo, next.hi], [4, 6])
+  assert.notDeepEqual([same.lo, same.hi], [next.lo, next.hi])
+  assert.deepEqual(plannedNext(null), {})
 })

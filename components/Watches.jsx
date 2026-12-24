@@ -2,10 +2,10 @@
 import { useRef, useState } from 'react'
 import { addDays, dayKey, fmtDateYear } from '@/lib/dates.js'
 import { count, num } from '@/lib/format.js'
-import { fromWatch, toSession } from '@/lib/garmin.js'
+import { fromWatch, hasWatch, toSession } from '@/lib/garmin.js'
 import { native } from '@/lib/native.js'
 import { healthNow } from '@/lib/phone.js'
-import { saveSettings, takeDelivery, useStore } from '@/lib/store.js'
+import { dismiss, saveSettings, takeDelivery, useStore } from '@/lib/store.js'
 import { readWatchFiles } from '@/lib/watchfile.js'
 import { GarminPanel } from './Garmin.jsx'
 import { ask, go, Icon, Seg, Sheet, toast } from './ui.jsx'
@@ -35,10 +35,10 @@ function autoText(b) {
   return `Web se k hodinkám sám nedostane. Umět to bude appka do telefonu, kterou chystáme: ${via}.`
 }
 
-export default function Watches() {
+export default function Watches({ path }) {
   const s = useStore()
   const input = useRef(null)
-  const [brand, setBrand] = useState(null)
+  const [brand, setBrand] = useState(() => BRANDS.find((b) => b.id === path[0]) || null)
   const [state, setState] = useState(null)
   const [range, setRange] = useState(365)
   const [busy, setBusy] = useState(false)
@@ -140,6 +140,21 @@ export default function Watches() {
         )}
       </Sheet>
     </main>
+  )
+}
+
+// Nabídka na úvodní obrazovce, dokud tu žádné hodinky nejsou
+export function ConnectCard() {
+  const s = useStore()
+  if (hasWatch(s) || s.dismissed.hodinky) return null
+  const phone = native()?.health?.name
+  return (
+    <section className="connect">
+      <b>Připojit hodinky</b>
+      <p>Tréninky z nich se přidají sem a appka pozná, kdy máš ubrat.</p>
+      <button className="icon-btn" aria-label="Nemám hodinky, skrýt" onClick={() => dismiss('hodinky')}><Icon name="x" size={18} /></button>
+      <div className="btn-row"><button className="btn" onClick={() => go(phone ? 'hodinky' : 'garmin')}>{phone || 'Garmin'}</button><button className="btn" onClick={() => go(phone ? 'garmin' : 'hodinky')}>{phone ? 'Garmin kódem' : 'Jiné'}</button></div>
+    </section>
   )
 }
 
