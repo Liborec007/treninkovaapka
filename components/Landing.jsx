@@ -38,7 +38,7 @@ export default function Landing() {
           <DemoSet />
         </section>
 
-        <section className={styles.screens}>
+        <section className={styles.screens} tabIndex={0} aria-label="Ukázky appky">
           {SCREENS.map(([img, h, p]) => (
             <figure key={img}>
               <div><img src={`/uvod/${img}.webp`} width="780" height="1480" alt="" loading="lazy" /></div>

@@ -266,7 +266,7 @@ export default function Plan({ path, onCardio }) {
           {w && <p className="phase"><b>{PHASES[w.phase].name}{w.deload ? ', odlehčený týden' : ''}.</b> {w.deload ? 'Míň sérií a kratší běhy, tělo teď dohání, co má odtrénováno.' : PHASES[w.phase].text}</p>}
         </section>
       )}
-      <div className="days">{plan.days.map((d, k) => <button key={k} className={d.kind} aria-pressed={k === i} aria-label={`${DAYS_LONG[k]}: ${d.name}`} onClick={() => go(`plan/${k}`)}>{DAYS[k]}<i /></button>)}</div>
+      <div className="days">{plan.days.map((d, k) => <button key={k} className={d.kind} aria-pressed={k === i} aria-label={`${DAYS[k]}: ${d.name}`} onClick={() => go(`plan/${k}`)}>{DAYS[k]}<i /></button>)}</div>
       <section className="block" style={{ marginTop: 24 }}>
         <div className="block-h"><h2 style={{ fontSize: 23 }}>{day.name}</h2><button className="link" onClick={() => go(`plan/upravit/${i}`)}>Upravit</button></div>
         {day.kind === 'rest' && <p className="muted">Tenhle den je bez tréninku. Klepni na Upravit, když sem chceš něco dát.</p>}
