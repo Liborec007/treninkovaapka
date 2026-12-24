@@ -20,7 +20,12 @@ jobs:
         with: { node-version: 24 }
       - run: npm ci
       - name: Počkat na nasazení
-        run: sleep 90
+        run: |
+          for i in $(seq 1 40); do
+            [ "$(curl -s https://www.treninkovaapka.cz/verze.txt)" = "$GITHUB_SHA" ] && exit 0
+            sleep 10
+          done
+          echo "Nová verze se na webu neobjevila do 7 minut"; exit 1
       - name: Úložiště na ostrém webu
         run: |
           set -o pipefail
