@@ -21,6 +21,9 @@ tail -40 /tmp/emulator.txt > "$OUT/android-emulator.txt"
 sleep 8
 
 adb install -r "$APK"
+adb install -r "$3"
+for p in READ_EXERCISE READ_HEART_RATE READ_DISTANCE READ_ACTIVE_CALORIES_BURNED READ_TOTAL_CALORIES_BURNED READ_VO2_MAX READ_HEALTH_DATA_HISTORY WRITE_EXERCISE WRITE_HEART_RATE WRITE_DISTANCE; do adb shell pm grant $APP android.permission.health.$p; done
+adb shell am instrument -w $APP.test/androidx.test.runner.AndroidJUnitRunner | tail -8
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
 adb shell appops set $APP SCHEDULE_EXACT_ALARM allow
 adb shell dumpsys package com.google.android.webview | grep -m1 versionName
@@ -29,7 +32,7 @@ adb shell am start -W -n $APP/.MainActivity
 last=
 for i in $(seq -w 1 60); do
   snap "$i"; now=$(md5sum < "$OUT/android-$i.png"); [ "$now" = "$last" ] && rm "$OUT/android-$i.png"; last=$now
-  adb logcat -d | grep -q "SELFTEST konec" && break
+  adb shell run-as $APP cat files/kontrola.txt 2>/dev/null | grep -q '^konec' && break
   sleep 1
 done
 adb shell input keyevent KEYCODE_HOME
@@ -37,6 +40,11 @@ sleep 26
 adb shell cmd statusbar expand-notifications; sleep 2; snap upozorneni
 adb shell dumpsys notification --noredact | grep -A 60 "pkg=$APP" | grep -E "android.title|android.text|mChannel|channel=" | head -5 | tee "$OUT/android-upozorneni.txt"
 adb logcat -d > /tmp/logcat.txt
-grep -oE "SELFTEST [^\"]*" /tmp/logcat.txt | sed 's/ -- .*//' | awk '!x[$0]++' | tee "$OUT/android-kontrola.txt"
+adb shell run-as $APP cat files/kontrola.txt | tr -d '\r' | tee "$OUT/android-kontrola.txt"
 grep -E "FATAL|AndroidRuntime|chromium.*(ERROR|Uncaught)|Capacitor.*(Error|error)" /tmp/logcat.txt | head -60 > "$OUT/android-chyby.txt"
-grep -q "SELFTEST konec" "$OUT/android-kontrola.txt"
+ok=$(grep -c '^konec' "$OUT/android-kontrola.txt")
+
+# Ostré sestavení, takové, jaké půjde do telefonu: jen spustit a podívat se
+adb uninstall $APP > /dev/null; adb install "$4" && adb logcat -c && adb shell am start -W -n $APP/.MainActivity && sleep 9 && snap ostra
+adb logcat -d | grep -E "FATAL|AndroidRuntime" | head -20 > "$OUT/android-ostra-chyby.txt"
+[ "$ok" = 1 ]

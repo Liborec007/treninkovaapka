@@ -4,4 +4,5 @@
     <string name="title_activity_main">TréninkováAppka</string>
     <string name="package_name">cz.treninkovaapka.app</string>
     <string name="custom_url_scheme">cz.treninkovaapka.app</string>
+    <string name="health_connect_privacy_policy_url">https://www.treninkovaapka.cz/soukromi</string>
 </resources>

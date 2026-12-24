@@ -10,6 +10,7 @@ import { KeepAwake } from '@capacitor-community/keep-awake'
 import App from '../../components/App.jsx'
 import { setNative } from '../../lib/native.js'
 import { KEY, watch } from '../../lib/store.js'
+import { health } from './health.js'
 
 const quiet = () => {}
 const android = Capacitor.getPlatform() === 'android'
@@ -88,6 +89,7 @@ setNative({
   restAlarm: (at, body) => restAlarm(at, body).catch(quiet),
   allowAlarm: () => permission(true).then((p) => p === 'ok', () => false),
   saveFile,
+  health,
 })
 
 // Tlačítko Zpět: nejdřív zavře okno, pak se vrátí o obrazovku a teprve z úvodu appku schová

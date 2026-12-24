@@ -27,19 +27,21 @@ jobs:
         working-directory: mobile
         run: |
           SELFTEST=1 node build.mjs && npx cap sync android
-          cd android && ./gradlew assembleDebug --console=plain 2>&1 | tee ../../vystup/gradle.txt | tail -40; test ${PIPESTATUS[0]} = 0
+          cd android && ./gradlew assembleDebug assembleDebugAndroidTest --console=plain > /tmp/gradle.txt 2>&1 || { grep -E "^e: |error:|FAILURE|What went wrong" -A 6 /tmp/gradle.txt | head -80 > ../../vystup/gradle.txt; tail -40 /tmp/gradle.txt; exit 1; }
           cp app/build/outputs/apk/debug/app-debug.apk /tmp/kontrola.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk /tmp/vloz.apk
       - name: Sestavit pro telefon
         working-directory: mobile
         run: |
           node build.mjs && npx cap sync android
-          cd android && ./gradlew assembleDebug --console=plain | tail -5; test ${PIPESTATUS[0]} = 0
-          cp app/build/outputs/apk/debug/app-debug.apk ../../vystup/TreninkovaAppka.apk
+          cd android && ./gradlew assembleRelease --console=plain > /tmp/gradle.txt 2>&1 || { grep -E "^e: |error:|FAILURE|What went wrong" -A 6 /tmp/gradle.txt | head -80 > ../../vystup/gradle.txt; tail -40 /tmp/gradle.txt; exit 1; }
+          cp app/build/outputs/apk/release/app-release.apk ../../vystup/TreninkovaAppka.apk
       - name: Spustit v emulátoru
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0 > /dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          bash mobile/kontrola/android.sh /tmp/kontrola.apk vystup
+          bash mobile/kontrola/android.sh /tmp/kontrola.apk vystup /tmp/vloz.apk vystup/TreninkovaAppka.apk
       - name: Podpis a velikost
         if: always()
         run: |
@@ -62,7 +64,7 @@ jobs:
         working-directory: mobile
         run: |
           SELFTEST=1 node build.mjs && npx cap sync ios
-          cd ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > /tmp/xcodebuild.txt 2>&1 || { (grep -E "error:|warning: unable" /tmp/xcodebuild.txt | head -30; tail -60 /tmp/xcodebuild.txt) > ../../../vystup/xcodebuild.txt; exit 1; }
+          cd ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES build > /tmp/xcodebuild.txt 2>&1 || { (grep -E "error:|warning: unable" /tmp/xcodebuild.txt | head -30; tail -60 /tmp/xcodebuild.txt) > ../../../vystup/xcodebuild.txt; exit 1; }
       - name: Spustit v simulátoru
         run: bash mobile/kontrola/iphone.sh /tmp/dd/Build/Products/Debug-iphonesimulator/App.app vystup
       - uses: actions/upload-artifact@v7

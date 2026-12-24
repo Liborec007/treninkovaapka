@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { native, SITE } from '../../lib/native.js'
+import { saveSettings, takeDelivery } from '../../lib/store.js'
 
 const checks = {
   nativni: async () => Capacitor.isNativePlatform() && Capacitor.getPlatform(),
@@ -58,20 +59,36 @@ const walk = {
   serie: () => tap('hotová'),
 }
 
+// Výsledek jde do konzole i do souboru, odkud si ho kontrola přečte
+const lines = []
+async function log(text) {
+  lines.push(text)
+  console.log(`SELFTEST ${text}`)
+  await Filesystem.writeFile({ path: 'kontrola.txt', data: lines.join('\n') + '\n', directory: Directory.Data, encoding: Encoding.UTF8 }).catch(() => {})
+}
+
 export async function run() {
+  const ios = Capacitor.getPlatform() === 'ios'
+  if (ios) saveSettings({ alarm: false }) // systémové okno s dotazem by zakrylo snímky
   await sleep(1500)
-  for (const [name, fn] of Object.entries(checks)) {
-    const out = await fn().catch((e) => `CHYBA ${e?.message || e}`)
-    console.log(`SELFTEST ${name}: ${out || 'NE'}`)
-  }
-  for (const [name, fn] of Object.entries(walk)) {
-    const out = await fn().then(() => 'ok', (e) => `CHYBA ${e?.message || e}`)
-    console.log(`SELFTEST krok ${name}: ${out}`)
-  }
+  for (const [name, fn] of Object.entries(checks)) await log(`${name}: ${(await fn().catch((e) => `CHYBA ${e?.message || e}`)) || 'NE'}`)
+  for (const [name, fn] of Object.entries(walk)) await log(`krok ${name}: ${await fn().then(() => 'ok', (e) => `CHYBA ${e?.message || e}`)}`)
   await sleep(1500)
-  const { notifications } = await LocalNotifications.getPending()
-  console.log(`SELFTEST pauza: naplánováno ${notifications.length}, ${notifications[0]?.body || 'bez textu'}`)
-  // Upozornění za 20 s, kontrola mezitím appku schová
-  console.log(`SELFTEST upozorneni_za_20s: ${await native().restAlarm(Date.now() + 20000, 'Na řadě je zkouška')}`)
-  console.log('SELFTEST konec')
+  if (!ios) {
+    const { notifications } = await LocalNotifications.getPending()
+    await log(`pauza: naplánováno ${notifications.length}, ${notifications[0]?.body || 'bez textu'}`)
+  }
+  const health = native().health
+  if (ios) {
+    // Okno s povolením čeká na člověka, stačí vidět, že se otevřelo
+    health.connect().then((r) => log(`zdravi: ${r}`), (e) => log(`zdravi: CHYBA ${e?.message || e}`))
+    await sleep(4000)
+  } else {
+    await log(`zdravi pripojeni: ${await health.connect().catch((e) => `CHYBA ${e?.message || e}`)}`)
+    const data = await health.read(Date.now() - 7 * 86400e3).catch((e) => ({ chyba: e?.message || String(e) }))
+    await log(`zdravi data: ${JSON.stringify(data)}`)
+    if (data.activities) await log(`zdravi v appce: ${JSON.stringify(takeDelivery(data))}`)
+    await log(`upozorneni_za_20s: ${await native().restAlarm(Date.now() + 20000, 'Na řadě je zkouška')}`)
+  }
+  await log('konec')
 }

@@ -14,17 +14,18 @@ xcrun simctl install "$UDID" "$APP"
 date
 SIMCTL_CHILD_OS_ACTIVITY_DT_MODE=enable xcrun simctl launch --stdout=/tmp/ip-out.txt --stderr=/tmp/ip-err.txt "$UDID" $ID
 date
+DATA=$(xcrun simctl get_app_container "$UDID" $ID data)
 last=
 for i in $(seq -w 1 70); do
   f="$OUT/iphone-$i.png"
   xcrun simctl io "$UDID" screenshot /tmp/s.png > /dev/null 2>&1; now=$(md5 -q /tmp/s.png)
   [ "$now" != "$last" ] && sips -Z 1400 /tmp/s.png --out "$f" > /dev/null; last=$now
-  cat /tmp/ip-out.txt /tmp/ip-err.txt 2>/dev/null | grep -q "SELFTEST konec" && break
+  grep -q '^konec' "$DATA/Documents/kontrola.txt" 2>/dev/null && break
   sleep 1
 done
 date
 xcrun simctl spawn "$UDID" log show --last 6m --style compact --predicate 'process == "App"' > /tmp/ip-log.txt 2>&1
-cat /tmp/ip-out.txt /tmp/ip-err.txt /tmp/ip-log.txt 2>/dev/null | grep -oE "SELFTEST .*" | tr -d '\r' | awk '!x[$0]++' | tee "$OUT/iphone-kontrola.txt"
+cat "$DATA/Documents/kontrola.txt" | tee "$OUT/iphone-kontrola.txt"
 (cat /tmp/ip-out.txt /tmp/ip-err.txt; echo ----; tail -150 /tmp/ip-log.txt) 2>/dev/null | cut -c1-300 | tail -300 > "$OUT/iphone-log.txt"
 ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i app | tail -3
-grep -q "SELFTEST konec" "$OUT/iphone-kontrola.txt"
+grep -q '^konec' "$OUT/iphone-kontrola.txt"

@@ -22,6 +22,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Appka si ze Zdraví načte tréninky z hodinek: druh, délku, vzdálenost, tep, energii a VO2max. Přidá je k tvým tréninkům.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Appka do Zdraví nic nezapisuje.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Foťák poslouží k poznání stroje v posilovně. Fotka se použije jen na to a neukládá se.</string>
 	<key>UIApplicationSceneManifest</key>
