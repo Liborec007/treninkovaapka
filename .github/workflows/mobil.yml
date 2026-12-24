@@ -1,4 +1,4 @@
-# Sestaví zkušební appky pro Android a iPhone, spustí je v emulátoru, projde je a výsledek uloží do větve mobil-vystup.
+# Sestaví zkušební appky pro Android a iPhone, spustí je v emulátoru, projde je a výsledek uloží do větví mobil-android a mobil-iphone.
 name: Appky do telefonu
 on:
   push:
@@ -76,23 +76,24 @@ jobs:
         if: always()
         with: { name: iphone, path: vystup, if-no-files-found: ignore }
 
-  vystup:
-    needs: [android, iphone]
+  vystup-android:
+    needs: android
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         continue-on-error: true
-        with: { name: android, path: /tmp/vystup/android }
+        with: { name: android, path: /tmp/vystup }
+      - run: cp mobile/kontrola/uloz.sh /tmp/ && bash /tmp/uloz.sh android "${{ needs.android.result }}"
+
+  vystup-iphone:
+    needs: iphone
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         continue-on-error: true
-        with: { name: iphone, path: /tmp/vystup/iphone }
-      - name: Uložit do větve mobil-vystup
-        run: |
-          git switch --orphan mobil-vystup
-          mkdir -p /tmp/vystup && cp -r /tmp/vystup/. .
-          printf 'commit %s\nandroid: %s\niphone: %s\n' "$GITHUB_SHA" "${{ needs.android.result }}" "${{ needs.iphone.result }}" > stav.txt
-          git add -A
-          git -c user.name=appky -c user.email=appky@users.noreply.github.com commit -qm "Výstup z ${GITHUB_SHA::7}"
-          git push -f origin mobil-vystup
+        with: { name: iphone, path: /tmp/vystup }
+      - run: cp mobile/kontrola/uloz.sh /tmp/ && bash /tmp/uloz.sh iphone "${{ needs.iphone.result }}"
